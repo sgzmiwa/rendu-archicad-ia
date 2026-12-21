@@ -10,7 +10,7 @@ Tu installes pour l'utilisateur, un architecte non développeur, une app qui pil
 ## 1. Vérifier les prérequis (sans rien installer toi-même)
 
 Demande-lui de confirmer, et donne le lien si quelque chose manque :
-- il est dans **l'application Claude de bureau** sur Mac (le site claude.ai ne suffit pas pour l'accès à Archicad) ;
+- il a un **abonnement Claude payant** (Pro ou plus) et il est dans **l'application Claude de bureau** installée sur son Mac (le site claude.ai ne suffit pas pour l'accès à Archicad) ;
 - **Archicad 25 à 30** et **Tapir** sont installés : https://archicad-api.com/start/ (fermer Archicad, lancer l'installateur, cocher sa version, rouvrir Archicad : un menu Tapir apparaît) ;
 - le connecteur **Figma** est connecté dans Claude (Réglages > Connecteurs > Figma), avec un compte Figma Weave qui a des crédits.
 

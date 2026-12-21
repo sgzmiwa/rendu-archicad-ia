@@ -14,7 +14,7 @@ Deux versions, selon l'IA que tu utilises. Dans les deux cas, il te faut **Archi
 
 ![Vue Archicad et rendu Nano Banana 3](images/claude-avant-apres.jpg)
 
-Il te faut l'application **Claude de bureau** (Mac) et un compte **Figma Weave** relié à Claude (Réglages > Connecteurs > Figma).
+Il te faut un **abonnement Claude payant** (Pro ou plus), l'**application Claude de bureau installée sur ton Mac** (le site claude.ai ne suffit pas pour piloter Archicad) et un compte **Figma Weave** relié à Claude (Réglages > Connecteurs > Figma).
 
 **1.** Ouvre une conversation dans Claude de bureau et colle :
 
