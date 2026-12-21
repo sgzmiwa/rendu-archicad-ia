@@ -1,0 +1,4 @@
+interface:
+  display_name: "Atelier Archicad"
+  short_description: "De la vue 3D au rendu avec Tapir et ChatGPT"
+  default_prompt: "Utilise $atelier-archicad pour ouvrir mon site privé dans ChatGPT Sites et vérifier Archicad et Tapir."

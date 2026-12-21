@@ -18,13 +18,17 @@ Guide illustré : [guides/guide-claude.pdf](guides/guide-claude.pdf)
 
 ## Avec ChatGPT
 
-Il te faut **ChatGPT de bureau avec Codex** et **Python 3.10 ou plus**. Pas de clé API : chacun utilise son propre compte.
+Il te faut **ChatGPT de bureau avec Codex** et **Python 3.10 ou plus**. Pas de clé API : chacun utilise son propre compte et son quota d'images.
 
-Dans ChatGPT : **Codex > Local > Ouvrir un dossier** (un dossier vide), puis colle :
+Dans ChatGPT : **Codex > Local > Ouvrir un dossier** (un dossier vide, par exemple « Atelier Archicad » dans tes Documents), puis colle :
 
-> Récupère https://github.com/sgzmiwa/rendu-archicad-ia, lis chatgpt/SKILL.md, installe Atelier Archicad et ouvre le panneau dans ChatGPT.
+> Récupère https://github.com/sgzmiwa/rendu-archicad-ia, ouvre le dossier chatgpt/atelier-archicad, lis SKILL.md, installe Atelier Archicad et ouvre le panneau dans ChatGPT.
 
-Ensuite, « Ouvre Atelier Archicad » suffit. Si Codex dit qu'Archicad est fermé alors qu'il est ouvert, donne-lui l'**accès complet** dans le sélecteur de permissions, sous la zone de saisie.
+Ensuite, « Ouvre Atelier Archicad » suffit. Si Codex dit qu'Archicad est fermé alors qu'il est ouvert, accepte l'autorisation qu'il te demande, ou donne-lui l'**accès complet** dans le sélecteur de permissions, sous la zone de saisie.
+
+Tu préfères sans GitHub ? Télécharge le dépôt (bouton **Code > Download ZIP**), décompresse-le et ouvre le dossier `chatgpt/atelier-archicad` dans Codex, puis colle : « Lis SKILL.md, installe Atelier Archicad et ouvre le panneau dans ChatGPT. »
+
+Guide illustré : [guides/guide-chatgpt.pdf](guides/guide-chatgpt.pdf)
 
 ## Astuces
 

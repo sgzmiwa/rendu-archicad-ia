@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atelier Archicad</title>
+<link rel="icon" href="data:,">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Capture la perspective active avec Tapir, règle les matériaux et compare la maquette à son rendu dans ChatGPT.">
+<link rel="stylesheet" href="atelier.css?v=3.1">
+<script defer src="atelier.js?v=3.1"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true">
+ <symbol id="refresh" viewBox="0 0 24 24"><path d="M20 5v6h-6M4 19v-6h6M4 9a8.3 8.3 0 0 1 14-3l2 4M4 14l2 4a8.3 8.3 0 0 0 14-3"/></symbol>
+ <symbol id="folder" viewBox="0 0 24 24"><path d="M2 19V5h7l3 3h10v11zM2 10h20"/></symbol>
+ <symbol id="plus" viewBox="0 0 24 24"><path d="M3 12h18M12 3v18"/></symbol>
+ <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
+ <symbol id="camera" viewBox="0 0 24 24"><path d="M2 7h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13" r="4.25"/></symbol>
+ <symbol id="pic" viewBox="0 0 28 28"><path d="M24 13v11H3V5h13M3 21l7-7 6 6 4-4 4 4M23 2v8m-4-4h8"/><circle cx="10" cy="10" r="1.5"/></symbol>
+ <symbol id="split" viewBox="0 0 24 24"><path d="M9 4H2v16h7m6 0h7V4h-7M12 2v20"/></symbol>
+ <symbol id="side" viewBox="0 0 24 24"><path d="M2 4h8v16H2zM14 4h8v16h-8z"/></symbol>
+ <symbol id="full" viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></symbol>
+ <symbol id="copyIcon" viewBox="0 0 24 24"><path d="M8 8h13v13H8zM16 5V3H3v13h2"/></symbol>
+ <symbol id="doc" viewBox="0 0 24 24"><path d="M5 2h10l4 4v16H5zM9 11h6m-6 4h6M14 2v5h5"/></symbol>
+</svg>
+<main>
+<header>
+ <div class="signature">
+  <svg class="mark" viewBox="0 0 54 54" aria-hidden="true">
+   <path d="M2 13 32 2l20 9v29L22 52 2 42zM2 13l20 9 30-11M22 22v30"/>
+   <path d="M9 45.5V16l29-11M15.5 48.5V19l29-11M30 48.5v-21l14-5.3v21" />
+   <path d="M30 27.5l6.5 3V46L30 48.5z" fill="currentColor" stroke="none"/>
+   <path d="M36.5 30.5 44 28"/>
+  </svg>
+  <h1>Atelier <em>Archicad</em></h1>
+ </div>
+
+ <nav><button id="loadView" class="outline" hidden><svg><use href="#pic"/></svg>Importer une vue</button>
+ <button id="guideBtn" class="textbutton">Guide</button>
+ <button id="unlink" class="textbutton" hidden>Déconnecter</button></nav>
+</header>
+<section id="pairing">
+ <div id="intro">
+  <h2>De la vue 3D<br>au <em>rendu</em></h2>
+  <p>Cadre ta vue dans Archicad. Choisis les matières et la lumière, puis compare le rendu à ta maquette dans ChatGPT.</p>
+  <div id="connectActions"><button id="connect" class="primary"><svg><use href="#camera"/></svg>Connecter Archicad</button>
+  <button id="importView" class="textbutton">Importer une vue</button></div>
+  <p id="connectState" class="note" role="status">Le site utilise le connecteur de cet ordinateur pour joindre Archicad. Une autorisation d’accès au réseau local peut apparaître.</p>
+  <div id="siteHelp" hidden>
+   <button id="copySite" type="button" class="textbutton">Copier l’adresse du site privé</button>
+   <span id="copyStatus" class="note" role="status">Tu peux ouvrir le même site dans ton navigateur habituel sur cet ordinateur.</span>
+  </div>
+ </div>
+ <div id="drawing">
+ <svg viewBox="0 0 640 440" role="img" aria-label="Perspective architecturale de principe">
+  <defs>
+   <pattern id="stripes" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M.6 0v6" stroke-width="1"/></pattern>
+   <pattern id="shade" width="4" height="4" patternTransform="rotate(32)" patternUnits="userSpaceOnUse"><path d="M1 0v4" stroke-width=".65"/></pattern>
+  </defs>
+  <g stroke-width=".6" stroke-dasharray="6 6" opacity=".58"><path d="M20 284h595M324 15v394M46 190 527 21m-430 132v175m440-201v187M60 305l553 91M43 235l522-43"/></g>
+  <circle cx="466" cy="104" r="52" stroke="none" fill="#e8492f"/><g stroke-width="1.1">
+   <path d="M102 164 324 92l207 62v138l-207 57-222-37z" fill="#f3f0e8"/>
+   <path d="M324 92v257M102 246l222-7 207 6"/>
+   <path fill="url(#stripes)" d="m111 171 204-64v119l-204 11z"/>
+   <path fill="url(#shade)" d="M324 92l207 62v138l-207 57z"/>
+   <path fill="url(#shade)" d="m102 246 222-7v110l-222-37z"/>
+   <path d="m118 248 79-2v79l-79-11z" fill="#f3f0e8"/>
+   <path fill="currentColor" d="M197 246l37-1v87l-37-7z"/>
+   <path fill="url(#stripes)" d="M235 245l76-3v103l-76-13z"/>
+   <path d="M465 147v153l47-11V160z" fill="#f3f0e8"/>
+   <path d="M476 150v147m12-143v140m12-137v135M465 176l47 8m-47 20 47 4m-47 20 47-1m-47 25 47-4m-47 27 47-8"/>
+   <path d="M18 298l561 94M15 314l540 99m-231-64 285-78"/>
+   <path d="M144 248v69m27-70v74"/>
+  </g>
+ </svg>
+ </div>
+</section>
+
+<div id="setup">
+ <div><h3>Première connexion</h3><p class="note">Sur l’ordinateur où tourne Archicad, demande à Codex « Ouvre Atelier Archicad dans ChatGPT Sites ». Ouvre ton projet en 3D, puis clique sur « Connecter Archicad ».</p></div>
+ <div class="setupLinks"><a class="outline" href="https://archicad-api.com/downloads/" target="_blank" rel="noopener noreferrer">Télécharger Tapir</a>
+</div>
+</div>
+<section id="sessionBar" hidden>
+ <div class="connection">
+  <div id="identity" aria-live="polite">
+   <div id="state" class="mono">Connexion en cours</div>
+   <span id="project">Recherche du projet…</span>
+   <select id="projects" aria-label="Projet Archicad" hidden></select>
+  </div>
+  <button class="outline" id="verify"><svg><use href="#refresh"/></svg>Vérifier</button>
+ </div>
+
+ <span id="metrics" class="note" role="status"></span>
+</section>
+<div id="help" role="status" hidden></div>
+<input type="file" id="loadInput" accept="image/png,image/jpeg,image/webp" hidden>
+<input type="file" id="viewFile" accept="image/png,image/jpeg,image/webp" hidden>
+<div class="workspace" id="workspace" hidden>
+ <fieldset id="controls" aria-label="Préparer la capture">
+  <div id="pendingImport" class="group" hidden>
+    <div class="row"><h3>Vue à importer</h3><button class="textbutton" id="cancelImport">Retirer</button></div>
+    <img id="previewImport" alt="Vue choisie pour le prochain rendu">
+    <p class="note" id="importName"></p>
+  </div>
+  <div class="group">
+   <div class="row"><h3><label for="notes">Ambiance et détails</label></h3></div>
+   <textarea id="notes" rows="3" maxlength="6000" placeholder="Lumière du matin, chêne clair, ambiance chaleureuse…"></textarea>
+  </div>
+  <div class="group">
+   <div class="row"><h3>Images de référence</h3><span id="count" class="mono" aria-live="polite">0 / 6</span></div>
+   <div id="thumbs"></div>
+   <button id="add" class="drop">
+    <svg><use href="#pic"/></svg>
+    <span><strong>Glisser ou choisir des images</strong><span class="note">PNG, JPEG ou WebP · 25 Mo par image</span></span>
+   </button>
+   <input type="file" id="refInput" multiple accept="image/png,image/jpeg,image/webp" hidden>
+  </div>
+  <div class="group material">
+   <div class="row"><h3><label for="level">Matériaux</label></h3><output id="levelName" for="level">Équilibre</output></div>
+   <div class="track">
+    <i></i><i></i><i></i><i></i><i></i>
+    <input id="level" type="range" min="0" max="4" value="2" step="1" aria-describedby="levelDetail">
+   </div>
+   <div class="stops row"><button id="min">Comme la référence</button><button id="max">Comme Archicad</button></div>
+   <p id="levelDetail"></p>
+  </div>
+  <div class="actions">
+   <details id="engineOptions" hidden><summary>Options du rendu</summary>
+    <label for="engine">Moteur de rendu</label>
+    <select id="engine" aria-describedby="engineNote">
+     <option value="luna">ChatGPT · Luna</option>
+     <option value="codex">ChatGPT · modèle par défaut</option>
+    </select>
+    <p id="engineNote" class="note" role="status"></p>
+   </details>
+   <label class="check">
+    <input type="checkbox" id="saveCamera">
+    <span><svg viewBox="0 0 20 20"><path d="m3 10 5 5 9-10"/></svg></span>
+    Ajouter une caméra au projet
+   </label>
+   <button id="capture" disabled><svg><use href="#camera"/></svg><span id="captureText">Capturer et générer</span></button>
+   <button id="single" class="textbutton">Capturer seulement</button>
+   <p class="note" id="useInfo">Le rendu utilise ton quota ChatGPT. Seuls la vue, les références et le prompt sont envoyés à OpenAI par Codex.</p>
+   <p class="note tip">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18c0-5-4-4-4-10a7 7 0 0 1 14 0c0 6-4 5-4 10zM10 22h4"/></svg>
+    <span><strong>Traits sur les portes ?</strong> Dans Archicad, masque les lignes d’ouverture 3D dans les options de vue du modèle, rubrique Portes et fenêtres.</span>
+   </p>
+  </div>
+  <p id="feedback" role="status"></p>
+ </fieldset>
+ <section id="viewer" aria-labelledby="viewTitle">
+  <div class="row viewhead">
+   <div class="titlegroup"><h2 id="viewTitle">Aperçu</h2><span class="mono" id="when"></span></div>
+   <div class="tools" id="tools" hidden>
+    <div id="modes" role="group" aria-label="Présentation de la comparaison">
+     <button id="sweep" class="mode" aria-pressed="true"><svg><use href="#split"/></svg>Balayage</button>
+     <button id="pair" class="mode" aria-pressed="false"><svg><use href="#side"/></svg>Côte à côte</button>
+    </div>
+    <button id="expand" aria-label="Agrandir l’image" title="Plein écran"><svg><use href="#full"/></svg></button>
+   </div>
+  </div>
+  <div id="empty" hidden>
+   <svg viewBox="0 0 320 178" aria-hidden="true"><path d="M3 144h314M36 144V79l102-42 139 30v77M36 79l138 25 103-37M174 104v40m-126 0V94l110 19v31m-78 0v-44m41 44v-37m65 37v-33l80-30v63m-44-46v46"/><path stroke-dasharray="3 5" d="M138 18v146m-119-20h286M174 88v75"/></svg>
+   <h2>Ta première vue</h2><p class="note">Active la fenêtre 3D d’Archicad, puis clique sur « Capturer et générer ».</p>
+  </div>
+  <div id="progress" role="status" hidden>
+   <span class="mono" id="phase">Génération en cours</span><strong id="elapsed"></strong>
+   <div></div>
+  </div>
+  <p id="feedback2" role="status"></p>
+  <div id="content" hidden>
+   <figure>
+    <div id="stage">
+     <img id="after" alt="Rendu architectural" draggable="false">
+     <img id="before" alt="Vue 3D d’Archicad" draggable="false">
+     <span id="tagBefore" class="mono tag">Archicad</span>
+     <span id="tagAfter" class="mono tag">Rendu</span>
+     <input type="range" id="swipe" min="0" max="1000" value="500" aria-label="Balayage entre la vue et le rendu">
+     <div id="divider"><span class="grip"><svg viewBox="0 0 30 22"><path d="m10 5-6 6 6 6m10-12 6 6-6 6"/></svg></span></div>
+     <button id="closeFull" aria-label="Fermer le plein écran"><svg><use href="#close"/></svg></button>
+    </div>
+    <figcaption class="row" id="caption">
+     <span id="dimensions" class="mono"></span>
+     <div class="row" id="assets">
+      <button class="textbutton" id="toggle" aria-expanded="false" aria-controls="transfer"><svg><use href="#doc"/></svg>Prompt et références</button>
+      <a class="textbutton" hidden id="saveResult" download="rendu.png">Télécharger le rendu</a>
+      <button class="textbutton" id="open"><svg><use href="#folder"/></svg>Ouvrir le dossier</button>
+     </div>
+    </figcaption>
+   </figure>
+   <div id="transfer" hidden>
+    <div id="editor">
+     <div class="row"><h3><label for="prompt">Prompt</label></h3><span id="saveState" role="status"></span></div>
+     <textarea id="prompt" lang="en" maxlength="40000" spellcheck="false" aria-label="Prompt modifiable" placeholder="Saisis ton prompt…"></textarea>
+     <button id="generate" class="outline solid"><svg><use href="#pic"/></svg><span id="generateText">Générer le rendu</span></button>
+     <details id="manual"><summary>Utiliser le prompt dans la conversation</summary>
+     <button class="outline" id="copy"><svg><use href="#copyIcon"/></svg>Copier le prompt</button>
+     <p class="note">Joins la vue puis tes références dans la conversation ChatGPT. Colle le prompt. Dépose ensuite le résultat ici pour le comparer.</p></details>
+    </div>
+    <div id="import">
+     <h3>Comparaison</h3>
+     <button class="drop" id="dropResult">
+      <svg><use href="#pic"/></svg>
+      <span><strong id="dropTitle">Déposer le rendu</strong><span class="note">Glisse l’image ici ou clique pour la choisir</span></span>
+     </button>
+     <input type="file" id="renderInput" accept="image/png,image/jpeg,image/webp" hidden>
+     <div id="savedRefs"></div><p id="fileList"></p>
+    </div>
+   </div>
+   
+  </div>
+ </section>
+</div>
+<section id="history" hidden class="history" aria-labelledby="historyTitle">
+ <div class="row">
+  <h2 id="historyTitle">Historique</h2>
+  <div class="row pathbox">
+   <span id="path" dir="ltr"></span>
+   <button class="textbutton" id="change"><svg><use href="#folder"/></svg>Changer de dossier</button>
+  </div>
+ </div>
+ <div id="recent"></div>
+</section>
+
+</main>
+<dialog id="guide" aria-labelledby="titreGuide">
+  <div class="row modalHead"><h2 id="titreGuide">Guide de l’atelier</h2><button id="closeGuide" class="outline" aria-label="Fermer le guide"><svg><use href="#close"/></svg></button></div>
+  <div class="guideContent">
+  <h3>1. Relier Archicad</h3>
+  <p>Dans ChatGPT sur cet ordinateur, ouvre Codex et écris « Ouvre Atelier Archicad dans ChatGPT Sites ». Ton site privé s’ouvre et le connecteur démarre sur cet ordinateur. Clique sur « Connecter Archicad ». Le navigateur peut demander l’accès au réseau local pour joindre le connecteur.</p>
+  <p>Si aucune autorisation n’apparaît après un échec, clique sur « Copier l’adresse du site privé » puis ouvre ce lien dans ton navigateur habituel sur ce poste avec le même compte ChatGPT. Tu peux aussi rester ici et choisir « Importer une vue » pour préparer le prompt et déposer un rendu à comparer.</p>
+  <p>Si « Aucun projet connecté » s’affiche, le connecteur est prêt. Ouvre ton projet dans Archicad, active la fenêtre 3D et clique sur « Vérifier ». Si plusieurs projets sont ouverts, choisis le bon dans la liste.</p>
+  <p>Tapir non détecté ? Enregistre ton travail et quitte Archicad. <a href="https://archicad-api.com/downloads/" target="_blank" rel="noopener noreferrer">Télécharge Tapir pour Mac ou Windows</a>. Sur Mac, décompresse le ZIP. Lance l’installateur, coche ta version d’Archicad puis clique sur « Install ». Relance Archicad, rouvre la 3D et clique sur « Vérifier ». <a href="https://archicad-api.com/start/" target="_blank" rel="noopener noreferrer">Voir le guide de Tapir</a>.</p>
+  <h3>2. Choisir la vue</h3>
+  <p>Cadre la 3D dans Archicad ou clique sur « Importer une vue » pour utiliser une image. Indique la lumière ou les matières souhaitées. Tu peux ajouter six images de référence. Le curseur règle la fidélité aux matériaux.</p>
+  <p>La caméra est facultative. En perspective, cocher « Ajouter une caméra au projet » crée un point de vue dans le jeu « Rendus IA » de ta maquette. Laisse la case vide pour ne rien ajouter.</p>
+  <h3>3. Générer et comparer</h3>
+  <p>« Capturer et générer » enchaîne l’export et le rendu. « Capturer seulement » ou « Préparer le prompt » te laisse d’abord relire la consigne. Si Luna est indisponible, choisis le modèle par défaut dans « Options du rendu », puis génère depuis la vue déjà enregistrée.</p>
+  <p>Le rendu utilise le quota de ton compte ChatGPT. La vue, les références et la consigne sont transmises à OpenAI. Le fichier du projet reste sur ce poste. Si le bouton de génération manque, connecte Codex à ChatGPT et clique sur « Vérifier ».</p>
+  <p>Compare avec « Balayage » ou « Côte à côte ». « Ouvrir le dossier » retrouve les fichiers. L’historique montre les dix dernières vues. Dans l’import manuel sans connexion, seuls le prompt et la comparaison dans cet onglet sont disponibles.</p>
+  </div>
+</dialog>
+</body>
+</html>
