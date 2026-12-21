@@ -38,4 +38,6 @@ Explique-lui :
 
 Cale une vue dans la fenêtre 3D d'Archicad et laisse-la au premier plan. Dans l'app : indications, images de référence, curseur Matériaux, modèle, puis **Lancer le rendu**. L'app affiche le coût en crédits Weave : rien n'est dépensé avant **Valider et créer**.
 
-Ne modifie jamais le fichier de l'app et ne touche pas au modèle Archicad.
+Ne modifie jamais le fichier de l'app. L'app ne touche pas au modèle Archicad, à part une caméra qu'elle ajoute dans le jeu « Rendus IA » (option à décocher dans l'app) : conseille une copie du projet pour le premier essai.
+
+Tutoie l'utilisateur, comme le reste de ce dépôt.
