@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rendu Archicad IA</title>
+<meta name="claude:search" content="Application de bureau qui pilote Archicad pour produire un rendu IA : elle enregistre la vue 3D en caméra, en fait une capture, écrit le prompt, annonce le coût en crédits Figma Weave avant de lancer Nano Banana ou GPT Image, puis compare avant et après avec un balayage. L'IA commente le rendu et propose des corrections à relancer. Interface sobre façon planche d'architecte, papier, encre et un rouge.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access", "notifications"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--paper:light-dark(#f3f0e8,#161514);--paper2:light-dark(#e6e2d8,#211f1d);--desk:light-dark(#dcd7cb,#0e0d0c);
+--ink:light-dark(#141414,#f0ece2);--gr:light-dark(#5f5e5a,#a6a199);--line:light-dark(#ccc6b8,#3a3733);
+--red:light-dark(#e8492f,#ef5a41);--redink:light-dark(#b5361e,#f0735d);--onink:light-dark(#f3f0e8,#141414);
+--ok:light-dark(#2f6b4f,#7fc4a2);--wait:light-dark(#8a6a1f,#d9b461);
+--serif:"Instrument Serif","Times New Roman",serif;--sans:"Geist",ui-sans-serif,system-ui,-apple-system,sans-serif;--mono:"Geist Mono",ui-monospace,Menlo,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 var(--sans);overflow-x:clip}
+h1,h2,h3{font-family:var(--serif);font-weight:400;margin:0;letter-spacing:-.01em;line-height:1.05}
+h1 em{font-style:italic}
+p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.lab{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--gr)}
+.app{display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr);height:100%}
+@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr);height:auto}}
+
+/* colonne de commande */
+aside{border-right:1px solid var(--ink);display:flex;flex-direction:column;overflow:auto;background:var(--paper)}
+@media(max-width:860px){aside{border-right:0;border-bottom:1px solid var(--ink)}}
+.top{padding:44px 20px 16px;border-bottom:1px solid var(--ink);app-region:drag}
+.top *{app-region:no-drag}
+.brand{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.sq{width:10px;height:10px;background:var(--red);flex:none}
+.top h1{font-size:34px}
+.status{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:var(--gr)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--line);flex:none}
+.dot.ok{background:var(--ok)}.dot.wait{background:var(--wait)}.dot.ko{background:var(--red)}
+.status button{margin-left:auto;background:none;border:1px solid var(--line);padding:4px 8px;font-size:12px;cursor:pointer}
+.sec{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+textarea{width:100%;min-height:92px;resize:vertical;background:var(--paper2);border:1px solid var(--line);padding:10px;font-size:15px;line-height:1.45}
+.refs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.ref{position:relative;aspect-ratio:1;background:var(--paper2);border:1px solid var(--line);overflow:hidden}
+.ref img{width:100%;height:100%;object-fit:cover;display:block}
+.ref button{position:absolute;top:2px;right:2px;width:22px;height:22px;border:0;background:var(--ink);color:var(--onink);cursor:pointer;font-size:13px;line-height:1}
+.drop{aspect-ratio:1;border:1px dashed var(--gr);display:grid;place-items:center;text-align:center;font-size:12px;color:var(--gr);cursor:pointer;padding:4px}
+.drop.over{border-color:var(--red);color:var(--ink)}
+.models{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--ink)}
+.models button{border:0;border-right:1px solid var(--ink);background:none;padding:10px 6px;cursor:pointer;text-align:left;min-height:56px}
+.models button:last-child{border-right:0}
+.models b{display:block;font-weight:500;font-size:13.5px;line-height:1.2}
+.models small{font-family:var(--mono);font-size:10.5px;color:var(--gr)}
+.models button[aria-pressed=true]{background:var(--ink);color:var(--onink)}
+.models button[aria-pressed=true] small{color:inherit;opacity:.75}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.f{display:flex;flex-direction:column;gap:4px}
+select{appearance:none;background:var(--paper2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6' fill='%23807b72'/%3E%3C/svg%3E") no-repeat right 10px center;border:1px solid var(--line);padding:9px 28px 9px 10px;min-height:40px;font-size:15px;width:100%}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;cursor:pointer}
+.chk input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--ink);flex:none}
+.go{padding:16px 20px 20px;margin-top:auto;display:flex;flex-direction:column;gap:8px}
+.btn{border:1px solid var(--ink);background:var(--ink);color:var(--onink);min-height:48px;padding:10px 16px;cursor:pointer;font-weight:500;font-size:15px;display:flex;align-items:center;justify-content:center;gap:10px}
+.btn.ghost{background:none;color:var(--ink)}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.hint{font-size:12.5px;color:var(--gr)}
+.hint.tip{border-left:2px solid var(--red);padding-left:8px;margin-top:8px}
+.hint.tip b{color:var(--ink);font-weight:500}
+
+/* plan de travail */
+main{display:flex;flex-direction:column;background:var(--desk);overflow:auto}
+.steps{display:flex;flex-wrap:wrap;gap:0;border-bottom:1px solid var(--ink);background:var(--paper);padding:44px 20px 0;app-region:drag}
+.step{display:flex;align-items:center;gap:6px;padding:0 14px 12px 0;margin-right:14px;font-size:13px;color:var(--gr);border-bottom:2px solid transparent}
+.step i{width:8px;height:8px;border:1px solid var(--gr);border-radius:50%;flex:none}
+.step.run{color:var(--ink);border-bottom-color:var(--red)}.step.run i{background:var(--red);border-color:var(--red)}
+.step.done{color:var(--ink)}.step.done i{background:var(--ink);border-color:var(--ink)}
+.step.err{color:var(--redink)}.step.err i{background:var(--redink);border-color:var(--redink)}
+.stagewrap{padding:20px;display:flex;flex-direction:column;gap:12px;flex:1}
+.stagebar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.stagebar .title{font-family:var(--serif);font-size:24px;margin-right:auto}
+.seg{display:flex;border:1px solid var(--ink);background:var(--paper)}
+.seg button{border:0;background:none;padding:8px 12px;min-height:38px;cursor:pointer;font-size:13px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--onink)}
+.fid{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.fidhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.fidval{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--redink)}
+#fid{width:100%;accent-color:var(--red);margin:8px 0 2px}
+.fidends{margin-bottom:6px;display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;letter-spacing:.04em;text-transform:uppercase;color:var(--gr)}
+.baselbl{margin-left:auto;font-family:var(--mono);font-size:11px;letter-spacing:.04em;color:var(--gr);max-width:42ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:rtl;text-align:left}
+.tool{border:1px solid var(--ink);background:var(--paper);padding:8px 12px;min-height:38px;cursor:pointer;font-size:13px}
+.stage{position:relative;background:var(--paper);border:1px solid var(--ink);overflow:hidden;user-select:none;touch-action:none;width:min(100%,calc((100vh - 250px) * var(--arn,1.6)));aspect-ratio:var(--ar,16/10);margin-inline:auto}
+@media(max-width:860px){.stage{width:100%}}
+.stage img,.stage svg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.stage .after{clip-path:inset(0 0 0 var(--x,50%))}
+.stage .handle{position:absolute;top:0;bottom:0;left:var(--x,50%);width:0;border-left:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.35);pointer-events:none}
+.stage .handle::after{content:"";position:absolute;top:50%;left:-15px;width:28px;height:28px;background:var(--red);transform:translateY(-50%)}
+.stage .tag{position:absolute;bottom:10px;padding:3px 8px;background:var(--ink);color:var(--onink);font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase}
+.stage .tag.l{left:10px}.stage .tag.r{right:10px}
+.stage.side{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:var(--ink)}
+.stage.side img,.stage.side svg{position:static;background:var(--paper)}
+.stage.side .after{clip-path:none}.stage.side .handle{display:none}
+.stage.only-before .after,.stage.only-before .handle{display:none}
+.stage.only-after .before{visibility:hidden}.stage.only-after .after{clip-path:none}.stage.only-after .handle{display:none}
+.stage.single .after,.stage.single .handle,.stage.single .tag.r{display:none}
+.busy{position:absolute;inset:auto 0 0 0;height:3px;background:linear-gradient(90deg,transparent,var(--red),transparent);background-size:40% 100%;background-repeat:no-repeat;animation:sweep 1.4s linear infinite;display:none}
+.stage.loading .busy{display:block}
+@keyframes sweep{from{background-position:-40% 0}to{background-position:140% 0}}
+@media(prefers-reduced-motion:reduce){.busy{animation:none;background:var(--red)}}
+.sample{position:absolute;top:10px;left:10px;font-size:12px;color:var(--gr);background:var(--paper);padding:2px 6px}
+.msg{font-size:13.5px;color:var(--gr);min-height:20px}
+.msg.err{color:var(--redink)}
+
+/* validation */
+.valid{display:none;background:var(--paper);border:1px solid var(--ink)}
+.valid.on{display:grid;grid-template-columns:minmax(0,1fr) auto}
+@media(max-width:700px){.valid.on{grid-template-columns:minmax(0,1fr)}}
+.valid .l{padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.valid textarea{min-height:110px;font-size:14px}
+.valid .r{background:var(--ink);color:var(--onink);padding:16px;display:flex;flex-direction:column;gap:10px;justify-content:center;min-width:220px}
+.valid .cost{font-family:var(--serif);font-size:52px;line-height:1}
+.valid .cost small{font-family:var(--sans);font-size:14px;margin-left:6px}
+.valid .r .lab{color:inherit;opacity:.7}
+.valid .r .btn.ghost{color:var(--onink);border-color:var(--onink)}
+.lecture{font-size:13.5px;color:var(--gr)}
+
+/* retours */
+.review{display:none;background:var(--paper);border:1px solid var(--ink)}
+.review.on{display:block}
+.review header{display:flex;align-items:baseline;gap:12px;padding:14px 16px;border-bottom:1px solid var(--ink);flex-wrap:wrap}
+.review h2{font-size:26px;margin-right:auto}
+.score{font-family:var(--serif);font-size:30px}
+.score small{font-family:var(--sans);font-size:13px;color:var(--gr)}
+.rv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+@media(max-width:700px){.rv{grid-template-columns:minmax(0,1fr)}}
+.rv>div{padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.rv>div+div{border-left:1px solid var(--line)}
+@media(max-width:700px){.rv>div+div{border-left:0;border-top:1px solid var(--line)}}
+.rv ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:14px}
+.prop{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.prop:first-of-type{border-top:0}
+.prop b{font-weight:500;display:block}
+.prop span{font-size:13.5px;color:var(--gr)}
+.prop button{border:1px solid var(--ink);background:none;min-height:40px;padding:6px 12px;cursor:pointer;font-size:13px}
+.prop button:hover{background:var(--ink);color:var(--onink)}
+.prop.mine textarea{width:100%;margin-top:6px;font:inherit;font-size:13.5px;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:8px;resize:vertical;border-radius:0}
+.prop.mine textarea:focus{border-color:var(--ink);outline:none}
+#props .all{width:100%;margin-top:12px}
+
+/* historique */
+.hist{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.hist button{flex:none;width:120px;border:1px solid var(--line);background:var(--paper);padding:0;cursor:pointer;text-align:left}
+.hist img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.hist span{display:block;padding:4px 6px;font-size:11.5px;color:var(--gr)}
+.hist button.cur{border-color:var(--red)}
+.foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.install{display:none;background:var(--ink);color:var(--onink);padding:12px 16px;gap:12px;align-items:center;flex-wrap:wrap}
+.install.on{display:flex}
+.install p{flex:1;font-size:14px}
+.install .btn{background:var(--red);border-color:var(--red);color:#fff;min-height:40px}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <div class="top">
+    <div class="brand"><span class="sq"></span><span class="lab">architectes.ai · passerelle Archicad</span></div>
+    <h1>Rendu <em>Archicad</em></h1>
+    <div class="status"><span class="dot" id="acDot"></span><span id="acTxt">Archicad : recherche…</span><button id="acRefresh" type="button">Vérifier</button></div>
+  </div>
+
+  <div class="sec">
+    <label class="lab" for="ind">Indications pour le prompt</label>
+    <textarea id="ind" placeholder="Fin d'après-midi d'automne, bardage mélèze naturel, jardin planté de graminées, ciel légèrement couvert."></textarea>
+  </div>
+
+  <div class="sec">
+    <span class="lab">Images de référence</span>
+    <div class="refs" id="refs"></div>
+    <input type="file" id="refIn" accept="image/png,image/jpeg,image/webp" multiple hidden>
+    <p class="hint">Matériaux, mobilier, luminaires, ambiance : jusqu'à 6 images, glisser ou cliquer.</p>
+    <div class="fid">
+      <div class="fidhead"><label class="lab" for="fid">Matériaux</label><span class="fidval" id="fidVal"></span></div>
+      <input type="range" id="fid" min="0" max="4" step="1" value="2" aria-describedby="fidTxt">
+      <div class="fidends"><span>Comme la référence</span><span>Comme Archicad</span></div>
+      <p class="hint" id="fidTxt"></p>
+    </div>
+  </div>
+
+  <div class="sec">
+    <span class="lab">Modèle</span>
+    <div class="models" id="models"></div>
+    <div class="opts" id="opts"></div>
+  </div>
+
+  <div class="sec">
+    <label class="chk"><input type="checkbox" id="optCam" checked><span>Enregistrer la vue en caméra dans Archicad (jeu « Rendus IA »)</span></label>
+    <label class="chk"><input type="checkbox" id="optRev" checked><span>Analyser le rendu et proposer des corrections</span></label>
+  </div>
+
+  <div class="go">
+    <button class="btn red" id="launch" type="button">Lancer le rendu</button>
+    <p class="hint" id="launchHint">Cale ta vue dans la fenêtre 3D d'Archicad, puis lance. Rien n'est dépensé avant ta validation.</p>
+    <p class="hint tip"><b>Traits sur les portes ?</b> Dans Archicad : Options de vue du modèle, rubrique Portes et fenêtres, désactive les lignes d'ouverture en 3D, puis relance.</p>
+  </div>
+</aside>
+
+<main>
+  <div class="install" id="install"><p id="installTxt">Cette app pilote Archicad sur ton Mac : installe-la depuis l'app Claude de bureau, puis ouvre-la depuis tes apps.</p><button class="btn" id="installBtn" type="button" hidden>Installer l'app</button></div>
+  <div class="steps" id="steps"></div>
+  <div class="stagewrap">
+    <div class="stagebar">
+      <span class="title" id="stageTitle">Avant, après</span>
+      <div class="seg" id="modes">
+        <button type="button" data-m="swipe" aria-pressed="true">Balayage</button>
+        <button type="button" data-m="side" aria-pressed="false">Côte à côte</button>
+      </div>
+      <button class="tool" id="hold" type="button" title="Maintenir pour voir la vue Archicad">Maintenir : avant</button>
+    </div>
+
+    <div class="stage" id="stage">
+      <svg class="before" id="demoB" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid meet" aria-label="Exemple : vue Archicad en traits">
+        <rect width="800" height="500" fill="#f7f5ef"/>
+        <g fill="none" stroke="#141414" stroke-width="2">
+          <path d="M0 380 H800"/>
+          <path d="M150 380 V210 L330 120 L510 210 V380"/>
+          <path d="M510 380 V230 H700 V380"/>
+          <path d="M510 230 L700 230 L700 220 L505 220"/>
+          <rect x="200" y="250" width="70" height="130"/><rect x="300" y="240" width="160" height="80"/>
+          <rect x="540" y="265" width="130" height="70"/>
+          <path d="M330 120 L330 140" />
+          <path d="M60 380 V300 M40 380 V330 M80 380 V320" stroke-width="1.4"/>
+        </g>
+        <g stroke="#ccc6b8" stroke-width="1"><path d="M0 420 H800 M0 460 H800"/></g>
+      </svg>
+      <svg class="after" id="demoA" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid meet" aria-label="Exemple : rendu">
+        <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9db7c9"/><stop offset="1" stop-color="#e9dcc6"/></linearGradient>
+        <linearGradient id="gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3f5563"/><stop offset="1" stop-color="#9fb2bb"/></linearGradient></defs>
+        <rect width="800" height="500" fill="url(#sky)"/>
+        <path d="M0 300 Q200 270 400 295 T800 285 V380 H0Z" fill="#a9ae8f" opacity=".6"/>
+        <rect y="380" width="800" height="120" fill="#7c8a5a"/>
+        <path d="M150 380 V210 L330 120 L510 210 V380Z" fill="#c9a47a"/>
+        <path d="M330 120 L510 210 V380 H330Z" fill="#a9845c"/>
+        <path d="M140 215 L330 115 L520 215 L510 222 L330 130 L150 222Z" fill="#3b3a38"/>
+        <rect x="510" y="230" width="190" height="150" fill="#e8e3d8"/><rect x="505" y="218" width="200" height="14" fill="#3b3a38"/>
+        <rect x="200" y="250" width="70" height="130" fill="url(#gl)"/><rect x="300" y="240" width="160" height="80" fill="url(#gl)"/>
+        <rect x="540" y="265" width="130" height="70" fill="url(#gl)"/>
+        <path d="M150 380 L120 410 H560 L510 380Z" fill="#000" opacity=".12"/>
+        <g fill="#5e6b3d"><ellipse cx="60" cy="330" rx="34" ry="52"/><ellipse cx="740" cy="345" rx="40" ry="40"/></g>
+        <g fill="#8d7a52"><rect x="57" y="370" width="6" height="12"/><rect x="737" y="370" width="6" height="12"/></g>
+        <g stroke="#d9c98f" stroke-width="2"><path d="M560 380 l-6 -24 M570 380 l2 -28 M580 380 l8 -22 M600 380 l-4 -26 M612 380 l6 -24"/></g>
+      </svg>
+      <div class="handle"></div>
+      <span class="tag l">Vue Archicad</span><span class="tag r">Rendu IA</span>
+      <span class="sample" id="sampleTag">Exemple</span>
+      <div class="busy"></div>
+      <input type="range" id="swipe" min="0" max="100" value="50" aria-label="Balayage avant après" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0">
+    </div>
+    <p class="msg" id="msg"></p>
+
+    <div class="valid" id="valid">
+      <div class="l">
+        <span class="lab">Prompt envoyé au modèle</span>
+        <p class="lecture" id="lecture"></p>
+        <textarea id="prompt" aria-label="Prompt"></textarea>
+        <p class="hint" id="validMeta"></p>
+      </div>
+      <div class="r">
+        <span class="lab">Coût annoncé par Figma Weave</span>
+        <div class="cost" id="cost">0<small>crédits</small></div>
+        <button class="btn red" id="ok" type="button">Valider et créer</button>
+        <button class="btn ghost" id="requote" type="button">Recalculer après modification</button>
+        <button class="btn ghost" id="cancel" type="button">Annuler</button>
+      </div>
+    </div>
+
+    <section class="review" id="review">
+      <header><h2>Retours sur le rendu</h2><span class="score" id="score"></span></header>
+      <div class="rv">
+        <div><span class="lab">Lecture</span><p id="synth"></p><span class="lab">Écarts avec la maquette</span><ul id="gaps"></ul></div>
+        <div><span class="lab">Propositions d'amélioration</span><div id="props"></div></div>
+      </div>
+    </section>
+
+    <div class="foot">
+      <span class="lab">Derniers rendus</span>
+      <span class="baselbl" id="baseLbl" title="Dossier de destination des rendus"></span>
+      <button class="tool" id="pickDir" type="button">Changer de dossier</button>
+      <button class="tool" id="openDir" type="button">Ouvrir le dossier</button>
+    </div>
+    <div class="hist" id="hist"><span class="hint">Les rendus sont rangés dans le dossier choisi (Documents/Archicad IA par défaut), un dossier par rendu, avec la capture, le prompt et les retours.</span></div>
+  </div>
+</main>
+</div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const q = s => "'" + String(s).replace(/'/g, "'\\''") + "'";
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const store = {get(k,d){try{const v=localStorage.getItem('acia.'+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('acia.'+k,JSON.stringify(v))}catch{}}};
+
+/* Modèles : contrats relevés sur Figma Weave le 15/12/2026, rafraîchis au choix du modèle */
+const MODELS = [
+  {key:'nb3', name:'Nano Banana 3', query:'nano banana 3', label:'Gemini Nano Banana 3', id:'a7ef3e0f-1d9f-413f-b814-314d295b5fbd', est:7,
+   params:{resolution:{options:['1K','2K','4K','8K'],def:'2K'}, aspect_ratio:{options:['auto','16:9','3:2','4:3','5:4','1:1','4:5','3:4','2:3','9:16','21:9'],def:'auto'}}},
+  {key:'gpt26', name:'GPT Image 2.6', query:'gpt image', label:'GPT Image 2.6', id:'96f53e1c-465d-44d6-90fd-38bcb9fada66', est:2,
+   params:{size:{options:['auto','1536x1024','2048x1152','3840x2160','1536x864','1024x1024','2048x2048','1024x1536','2160x3840'],def:'auto'}, quality:{options:['auto','low','medium','high'],def:'high'}}}
+];
+const PLAB = {resolution:'Résolution', aspect_ratio:'Format', size:'Taille', image_size:'Format', quality:'Qualité'};
+const OLAB = {auto:'Comme la vue', landscape_16_9:'Paysage 16:9', landscape_4_3:'Paysage 4:3', square_hd:'Carré', portrait_4_3:'Portrait 3:4', portrait_16_9:'Portrait 9:16', low:'Basse', medium:'Moyenne', high:'Haute', xhigh:'Très haute', max:'Maximum'};
+const STEPS = ['Caméra','Capture','Prompt','Validation','Rendu','Analyse'];
+
+const S = {
+  model: ['nb3','gpt26'].includes(store.get('model','nb3')) ? store.get('model','nb3') : 'nb3', vals: store.get('vals',{}), refs: [], run: null,
+  desktop: null, mcp: null, sample: null, base: '', port: 19723, acOk: false, busy: false
+};
+$('#ind').value = store.get('ind','');
+$('#ind').addEventListener('input', e => store.set('ind', e.target.value));
+
+/* ---------- interface de base ---------- */
+function renderSteps(state={}){
+  $('#steps').innerHTML = STEPS.map(s => `<span class="step ${state[s]||''}"><i></i>${s}</span>`).join('');
+}
+function setStep(name, st){ S.stepState = {...(S.stepState||{}), [name]: st}; renderSteps(S.stepState); }
+function resetSteps(){ S.stepState = {}; renderSteps(); }
+function msg(t, err){ const m=$('#msg'); m.textContent=t||''; m.classList.toggle('err',!!err); }
+renderSteps();
+
+function renderModels(){
+  $('#models').innerHTML = MODELS.map(m => `<button type="button" data-k="${m.key}" aria-pressed="${m.key===S.model}"><b>${esc(m.name)}</b><small>≈ ${m.est} crédits</small></button>`).join('');
+  const m = cur();
+  const v = S.vals[m.key] || {};
+  $('#opts').innerHTML = Object.entries(m.params).map(([p,o]) => `<div class="f"><label class="lab" for="p_${p}">${PLAB[p]||p}</label><select id="p_${p}" data-p="${p}">${o.options.map(x=>`<option value="${esc(x)}" ${(v[p]??o.def)===x?'selected':''}>${esc(OLAB[x]||x)}</option>`).join('')}</select></div>`).join('');
+}
+const cur = () => MODELS.find(m => m.key===S.model) || MODELS[0];
+$('#models').addEventListener('click', e => { const b=e.target.closest('button'); if(!b) return; S.model=b.dataset.k; store.set('model',S.model); renderModels(); refreshContract(); });
+$('#opts').addEventListener('change', e => { const p=e.target.dataset.p; if(!p) return; const k=cur().key; S.vals[k]={...(S.vals[k]||{}),[p]:e.target.value}; store.set('vals',S.vals); });
+renderModels();
+
+/* références */
+function renderRefs(){
+  $('#refs').innerHTML = S.refs.map((r,i)=>`<div class="ref"><img src="${r.url}" alt="Référence ${i+1}"><button type="button" data-i="${i}" aria-label="Retirer">×</button></div>`).join('') + (S.refs.length<6?`<div class="drop" id="drop" tabindex="0" role="button">Ajouter</div>`:'');
+}
+function addFiles(files){
+  for(const f of files){ if(!/^image\//.test(f.type) || S.refs.length>=6) continue; S.refs.push({file:f, url:URL.createObjectURL(f)}); }
+  renderRefs();
+}
+$('#refs').addEventListener('click', e => {
+  const b=e.target.closest('button[data-i]'); if(b){ const r=S.refs.splice(+b.dataset.i,1)[0]; URL.revokeObjectURL(r.url); renderRefs(); return; }
+  if(e.target.closest('#drop')) $('#refIn').click();
+});
+$('#refs').addEventListener('keydown', e => { if(e.target.id==='drop' && (e.key==='Enter'||e.key===' ')){ e.preventDefault(); $('#refIn').click(); } });
+$('#refIn').addEventListener('change', e => { addFiles(e.target.files); e.target.value=''; });
+const aside = document.querySelector('aside');
+aside.addEventListener('dragover', e => { e.preventDefault(); $('#drop')?.classList.add('over'); });
+aside.addEventListener('dragleave', () => $('#drop')?.classList.remove('over'));
+aside.addEventListener('drop', e => { e.preventDefault(); $('#drop')?.classList.remove('over'); addFiles(e.dataTransfer.files); });
+renderRefs();
+
+/* comparateur */
+const stage = $('#stage');
+let mode = 'swipe';
+$('#swipe').addEventListener('input', e => stage.style.setProperty('--x', e.target.value+'%'));
+$('#modes').addEventListener('click', e => { const b=e.target.closest('button'); if(!b) return; mode=b.dataset.m; for(const x of $('#modes').children) x.setAttribute('aria-pressed', x===b); stage.classList.toggle('side', mode==='side'); $('#swipe').hidden = mode==='side'; });
+const hold = $('#hold');
+const holdOn = () => stage.classList.add('only-before'), holdOff = () => stage.classList.remove('only-before');
+hold.addEventListener('pointerdown', holdOn); hold.addEventListener('pointerup', holdOff); hold.addEventListener('pointerleave', holdOff);
+hold.addEventListener('keydown', e => { if(e.key===' '||e.key==='Enter'){ e.preventDefault(); holdOn(); } });
+hold.addEventListener('keyup', holdOff);
+
+function showImages(beforeUrl, afterUrl, w, h){
+  $('#sampleTag').hidden = true;
+  for(const el of stage.querySelectorAll('.before,.after')) el.remove();
+  const b = new Image(); b.className='before'; b.src=beforeUrl; b.alt='Vue Archicad';
+  stage.prepend(b);
+  if(afterUrl){ const a=new Image(); a.className='after'; a.src=afterUrl; a.alt='Rendu IA'; b.after(a); }
+  stage.classList.toggle('single', !afterUrl);
+  if(w && h){ stage.style.setProperty('--ar', `${w}/${h}`); stage.style.setProperty('--arn', (w/h).toFixed(4)); }
+  $('#stageTitle').textContent = afterUrl ? 'Avant, après' : 'Vue capturée';
+}
+
+/* ---------- accès Mac, Archicad, Weave, Claude ---------- */
+async function sh(cmd, opts={}){
+  const r = await S.desktop.childProcess.exec(cmd, {timeout:180000, ...opts});
+  const code = r.code ?? r.exitCode;
+  if(code!==0 && code!=null){ const prog = cmd.trim().split(/\s+/)[0].split('/').pop(); throw new Error(prog+' : '+((r.stderr||r.stdout||'').trim().slice(0,300) || 'code '+code)); }
+  return r.stdout;
+}
+async function acCall(command, params, tapir=true, port=S.port){
+  const body = tapir ? {command:'API.ExecuteAddOnCommand', parameters:{addOnCommandId:{commandNamespace:'TapirCommand', commandName:command}, addOnCommandParameters:params||{}}} : {command, parameters:params||{}};
+  const out = await sh(`/usr/bin/curl -s -m 150 -X POST http://127.0.0.1:${port} -H 'Content-Type: application/json' --data-binary @-`, {input: JSON.stringify(body)});
+  let j; try{ j = JSON.parse(out); }catch{ throw new Error('Archicad ne répond pas (port '+port+').'); }
+  if(!j.succeeded) throw new Error(j.error?.message || JSON.stringify(j.error||j).slice(0,200));
+  if(!tapir) return j.result;
+  const r = j.result?.addOnCommandResponse;
+  if(r && r.success===false) throw new Error(r.error?.message || 'Tapir : échec de '+command);
+  return r;
+}
+async function findArchicad(){
+  const dot=$('#acDot'), txt=$('#acTxt');
+  if(!S.desktop?.childProcess){ dot.className='dot'; txt.textContent='Archicad : disponible dans l\'app installée'; return; }
+  dot.className='dot wait'; txt.textContent='Archicad : recherche…';
+  for(let p=19723;p<=19727;p++){
+    try{
+      const a = await acCall('API.IsAlive', null, false, p);
+      if(a?.isAlive){
+        S.port=p; S.acOk=true;
+        let name='projet ouvert', ver='';
+        try{ const i = await acCall('GetProjectInfo', {}, true, p); name = i?.projectName || i?.projectLocation?.split('/').pop() || name; }catch{}
+        try{ const v = await acCall('GetAddOnVersion', {}, true, p); ver = v?.version ? ' · Tapir '+v.version : ''; }catch{ ver=' · Tapir introuvable'; }
+        dot.className = ver.includes('introuvable') ? 'dot ko' : 'dot ok';
+        txt.textContent = `Archicad : ${name}${ver}`;
+        return;
+      }
+    }catch{}
+  }
+  S.acOk=false; dot.className='dot ko'; txt.textContent='Archicad fermé ou sans projet ouvert';
+}
+async function initMac(){
+  try{
+    S.home = await S.desktop.os.homedir();
+    S.base = store.get('base', '') || S.home + '/Documents/Archicad IA';
+    try{ await S.desktop.fs.mkdir(S.base,{recursive:true}); }catch{ S.base = S.home + '/Documents/Archicad IA'; store.set('base',''); await S.desktop.fs.mkdir(S.base,{recursive:true}); }
+    showBase(); S.ready=true;
+  }
+  catch(e){ msg('Accès au Mac refusé : '+e.message+'. Autorise l\'accès complet dans les autorisations de l\'app.', true); return; }
+  $('#acRefresh').textContent='Vérifier';
+  findArchicad(); loadHistory();
+}
+$('#acRefresh').addEventListener('click', async () => {
+  if(S.desktop?.fs && !S.ready){
+    const r = await S.desktop.permissions.request(['full-access','notifications']).catch(()=>({}));
+    if(r['full-access']==='granted') return initMac();
+    if(r['full-access']==='denied'){ msg('Accès refusé : rouvre les autorisations de l\'app pour le permettre.', true); S.desktop.permissions.manage().catch(()=>{}); }
+    return;
+  }
+  findArchicad();
+});
+
+const MCPFIX = {
+  server_not_connected:'Figma n\'est pas connecté : Claude, Réglages, Connecteurs, Figma.',
+  needs_reauth:'La connexion Figma a expiré : reconnecte Figma dans Claude, Réglages, Connecteurs.',
+  approval_required:'Claude attend ton accord pour utiliser Figma Weave : relance et accepte.',
+  not_in_manifest:'L\'accès à Figma Weave est coupé pour cette app : réactive-le dans ses autorisations.',
+  blocked_by_policy:'Cet outil Figma Weave n\'est pas disponible ici.',
+  held_export:'Les connecteurs ne sont pas disponibles pour cette app.',
+  selection_required:'Plusieurs connecteurs Figma : choisis lequel utiliser dans Claude.'
+};
+async function weave(tool, input){
+  if(!S.mcp) throw new Error('Figma Weave n\'est pas joignable depuis cette fenêtre.');
+  try{ const r = await S.mcp.callTool('Figma', tool, input); return r.payload ?? r; }
+  catch(e){ throw new Error(MCPFIX[e.code] || (e.code==='tool_error' ? 'Figma Weave : '+e.message : (e.message||'Erreur Figma Weave'))); }
+}
+async function refreshContract(){
+  if(!S.mcp) return;
+  const m = cur();
+  try{
+    const p = await weave('weave_find_model', {query:m.query});
+    const hit = p.model?.label===m.label ? p.model : (p.candidates||[]).find(c=>c.label===m.label) || (p.model?.id===m.id?p.model:null);
+    if(!hit) return;
+    m.id = hit.id; if(hit.costEstimate) m.est = hit.costEstimate;
+    for(const [k,o] of Object.entries(hit.contract?.params||{})){
+      if(m.params[k] && Array.isArray(o.options)) m.params[k].options = o.options.filter(x=>!/^custom$/i.test(x) && x!=='Default');
+    }
+    m.inputs = hit.contract?.inputs;
+    renderModels();
+  }catch{}
+}
+
+/* fichiers */
+const stamp = () => { const d=new Date(), z=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`; };
+async function waitFile(p, ms=20000){ const t=Date.now(); while(Date.now()-t<ms){ try{ if(await S.desktop.fs.exists(p)){ const a=(await sh(`/usr/bin/stat -f %z ${q(p)}`)).trim(); await new Promise(r=>setTimeout(r,400)); const b=(await sh(`/usr/bin/stat -f %z ${q(p)}`)).trim(); if(a===b && +a>0) return true; } }catch{} await new Promise(r=>setTimeout(r,500)); } return false; }
+async function preview(src, dst){
+  try{ await sh(`/usr/bin/sips -s format jpeg -s formatOptions 82 -Z 2400 ${q(src)} --out ${q(dst)}`); }catch{}
+  if(await S.desktop.fs.exists(dst)) return 'data:image/jpeg;base64,' + await S.desktop.fs.readFile(dst,'base64');
+  const ext = src.split('.').pop().toLowerCase(), mime = ext==='png'?'image/png':ext==='webp'?'image/webp':'image/jpeg';
+  return `data:${mime};base64,` + await S.desktop.fs.readFile(src,'base64');
+}
+function dims(url){ return new Promise(r=>{ const i=new Image(); i.onload=()=>r([i.naturalWidth,i.naturalHeight]); i.onerror=()=>r([16,10]); i.src=url; }); }
+async function toBlob(src, max=1280){
+  const img = await new Promise((r,j)=>{ const i=new Image(); i.onload=()=>r(i); i.onerror=j; i.src=src; });
+  const k = Math.min(1, max/Math.max(img.naturalWidth,img.naturalHeight));
+  const c = document.createElement('canvas'); c.width=Math.round(img.naturalWidth*k); c.height=Math.round(img.naturalHeight*k);
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  return new Promise(r=>c.toBlob(r,'image/jpeg',.85));
+}
+async function upload(path, mime){
+  const t = await weave('weave_upload_asset', {});
+  if(!t?.submitUrl || !t?.token) throw new Error('Figma Weave n\'a pas fourni d\'adresse d\'envoi.');
+  // copie de travail dans /tmp, lue et écrite par l'app elle-même : curl n'a pas toujours le droit de lire Documents
+  const ext = (path.split('.').pop()||'png').toLowerCase().replace(/[^a-z0-9]/g,'');
+  const stage = `/tmp/acia-upload-${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext}`;
+  let b64; try{ b64 = await S.desktop.fs.readFile(path,'base64'); }catch(e){ throw new Error('Image introuvable ou illisible : '+path.split('/').pop()); }
+  await S.desktop.fs.writeFile(stage, Uint8Array.from(atob(b64), c=>c.charCodeAt(0)));
+  let out;
+  try{ out = await sh(`/usr/bin/curl -sS -m 120 -X POST ${q(t.submitUrl)} -H ${q('Authorization: Bearer '+t.token)} -F ${q('file=@'+stage+';type='+mime)}`); }
+  catch(e){ throw new Error('Envoi de '+path.split('/').pop()+' vers Weave impossible ('+e.message+')'); }
+  finally{ sh(`/bin/rm -f ${q(stage)}`).catch(()=>{}); }
+  const a = JSON.parse(out);
+  if(a.error || !a.url) throw new Error('Envoi de l\'image refusé : '+(a.error||'réponse vide'));
+  return a;
+}
+
+/* ---------- déroulé d'un rendu ---------- */
+function params(){
+  const m=cur(), v=S.vals[m.key]||{}, o={};
+  for(const [p,d] of Object.entries(m.params)) o[p] = v[p] ?? d.def;
+  if(o.aspect_ratio==='auto' && S.run?.w){ o.aspect_ratio = nearestRatio(S.run.w/S.run.h, m.params.aspect_ratio.options); }
+  return o;
+}
+function nearestRatio(r, opts){
+  let best='auto', bd=9;
+  for(const o of opts){ const m=/^(\d+):(\d+)$/.exec(o); if(!m) continue; const d=Math.abs(Math.log(r/(m[1]/m[2]))); if(d<bd){bd=d;best=o;} }
+  return best;
+}
+function lock(on){ S.busy=on; $('#launch').disabled=on; stage.classList.toggle('loading',on); }
+
+async function makeCamera(){
+  const pj = await acCall('Get3DProjectionSettings', {});
+  if(!pj?.isPersp || !pj.perspective) return 'vue axonométrique : pas de caméra';
+  const cams = await acCall('GetCameras', {});
+  let set = (cams?.cameraSets||[]).find(s=>s.name==='Rendus IA')?.cameraSetElementId;
+  if(!set){ const c = await acCall('CreateCameraSets', {cameraSets:[{name:'Rendus IA'}]}); set = c?.elements?.[0]?.elementId; }
+  if(!set) throw new Error('jeu de caméras non créé');
+  const r = await acCall('CreateCameras', {cameras:[{cameraSetElementId:set, cameraPosition:pj.perspective.cameraPosition, targetPosition:pj.perspective.targetPosition}]});
+  const e = r?.elements?.[0];
+  if(e?.error) throw new Error(e.error.message||'caméra refusée');
+  return 'caméra ajoutée au jeu « Rendus IA »';
+}
+
+/* Fidélité aux matériaux : 0 = comme la référence, 4 = comme Archicad. La géométrie reste toujours celle d'Archicad. */
+const FID = [
+  {nom:'Comme la référence', fr:'Seuls la géométrie, les ouvertures et le cadrage viennent d\'Archicad. Matériaux, couleurs, mobilier et luminaires suivent les références.',
+   en:'Treat the Archicad view only as geometry: walls, openings, stairs, ceiling heights and camera are fixed. Re-dress everything else after the reference images: floor and wall finishes, colours, furniture models, lighting fixtures, textiles and decor. Ignore the Archicad materials and colours.'},
+  {nom:'Référence d\'abord', fr:'Les références priment : sols, couleurs, mobilier et luminaires repris des images ; Archicad garde la géométrie et la répartition des matières.',
+   en:'Reference images take priority for finishes, colours, furniture models and lighting fixtures; keep the Archicad layout of where each material sits, but restyle it after the references.'},
+  {nom:'Équilibre', fr:'Structure et grandes surfaces d\'Archicad conservées ; mobilier, luminaires, couleurs et accessoires pris dans les références.',
+   en:'Keep the main Archicad surface materials (walls, facade, roof), but take furniture models, lighting fixtures, accent colours, textiles and accessories from the reference images.'},
+  {nom:'Archicad d\'abord', fr:'Matériaux et couleurs d\'Archicad conservés ; les références donnent la qualité des finitions, la lumière et l\'ambiance.',
+   en:'Keep the Archicad materials and colours; use the reference images for finish quality, lighting mood and atmosphere only.'},
+  {nom:'Comme Archicad', fr:'Tout est fidèle à la maquette : matériaux, couleurs et mobilier ; les références ne servent qu\'à la lumière.',
+   en:'Keep every material, colour and piece of furniture exactly as modelled in Archicad, only made photorealistic; use the references for light and atmosphere only.'}
+];
+const fidEl = $('#fid');
+function showFid(){ const f=FID[+fidEl.value]; $('#fidVal').textContent=f.nom; $('#fidTxt').textContent=f.fr; }
+fidEl.value = store.get('fid', 2); showFid();
+fidEl.addEventListener('input', () => { store.set('fid', +fidEl.value); showFid(); });
+
+async function writePrompt(useAI=true){
+  const ind = $('#ind').value.trim();
+  const nref = Math.min(S.refs.length, 6), f = FID[+fidEl.value];
+  const refLine = nref ? ` Images 2 to ${nref+1} are reference images. ${f.en}` : '';
+  const base = `Photorealistic architectural photograph of exactly the space shown in image 1 (an Archicad 3D view, interior or exterior). Keep the camera, framing, geometry, openings, proportions and levels strictly identical; do not add or remove any building element. Turn the flat 3D surfaces into realistic materials with natural light, soft shadows and a high-end architecture magazine look.${refLine}`;
+  if(!S.sample || !useAI) return {prompt: base + (ind ? ' User directions (French): '+ind : ''), lecture:''};
+  const imgs = [await toBlob(S.run.before)];
+  for(const r of S.refs.slice(0,nref)) imgs.push(await toBlob(r.url, 900));
+  const ask = `Tu prépares un prompt de rendu photoréaliste pour ${cur().name}, à partir d'une vue 3D Archicad (image 1, intérieur ou extérieur)${nref?` et de ${nref} image(s) de référence (images 2 à ${nref+1})`:''}.
+Indications de l'architecte (en français, elles priment sur tout le reste sauf la géométrie) : ${ind || 'aucune'}.
+Règle fixe : la géométrie, le cadrage, les ouvertures, les proportions et les niveaux restent strictement identiques à l'image 1 ; aucun élément de bâtiment ajouté ni retiré.
+${nref ? `Usage des références, réglé par l'architecte sur « ${f.nom} » : ${f.fr}
+Regarde chaque référence en détail et nomme précisément ce qui doit être repris selon ce réglage : couleur et forme des luminaires (par exemple « suspensions bleues »), modèle des chaises et du mobilier, type de sol (par exemple « parquet chêne à bâtons rompus »), couleurs, textiles. Écris ces éléments explicitement dans le prompt, en disant à quel endroit de la vue ils s'appliquent.` : 'Pas de référence : décris des matériaux crédibles cohérents avec la vue.'}
+Le modèle recevra l'image 1 puis les références dans le même ordre.
+Réponds en JSON : {"lecture": "deux phrases en français : ce que tu vois dans la vue${nref?' et ce que tu reprends des références':''}", "prompt": "le prompt en anglais, 120 à 220 mots"}`;
+  const j = await S.sample.json(ask, {images: imgs});
+  if(!j?.prompt) throw new Error('prompt vide');
+  return j;
+}
+
+async function quote(){
+  const m=cur(), p=params();
+  const input = {prompt: $('#prompt').value.trim(), images:[S.run.capAsset, ...S.run.refAssets], ...p};
+  const r = await weave('weave_run_model', {id:m.id, input});
+  if(r.outcome==='cost_confirmation_required'){ S.run.cost=r.cost; S.run.input=input; S.run.model=m; return r.cost; }
+  if(r.outcome==='inputs_required') throw new Error('Il manque une donnée au modèle : '+(r.guidance||'').slice(0,200));
+  throw new Error(r.guidance || 'Devis Figma Weave impossible.');
+}
+
+$('#launch').addEventListener('click', async () => {
+  if(S.busy) return;
+  if(!S.desktop?.childProcess){ msg('Installe l\'app depuis l\'app Claude de bureau pour piloter Archicad.', true); return; }
+  if(!S.ready){ msg('Autorise d\'abord l\'accès au Mac (bouton en haut à gauche).', true); return; }
+  lock(true); resetSteps(); msg(''); $('#valid').classList.remove('on'); $('#review').classList.remove('on');
+  try{
+    if(!S.acOk) await findArchicad();
+    if(!S.acOk) throw new Error('Ouvre un projet dans Archicad avec Tapir, puis relance.');
+    const dir = `${S.base}/${stamp()}`; await S.desktop.fs.mkdir(dir,{recursive:true});
+    S.run = {dir, refAssets:[]};
+
+    setStep('Caméra','run');
+    if($('#optCam').checked){
+      try{ const t = await makeCamera(); setStep('Caméra','done'); msg(t); }
+      catch(e){ setStep('Caméra','err'); msg('Caméra non créée ('+e.message+'), on continue avec la capture.'); }
+    } else setStep('Caméra','done');
+
+    setStep('Capture','run');
+    // Archicad écrit d'abord dans /tmp (il n'a pas toujours le droit d'écrire dans Documents), puis l'app recopie
+    const tmpCap = `/tmp/acia-capture-${Date.now()}.png`;
+    await acCall('SaveCurrentWindowAsImage', {imageFilePath: tmpCap, format:'png', overwrite:true});
+    if(!(await waitFile(tmpCap))) throw new Error('Archicad n\'a pas enregistré la capture. Mets la fenêtre 3D au premier plan dans Archicad, puis relance.');
+    await sh(`/bin/cp ${q(tmpCap)} ${q(dir+'/vue-archicad.png')} && /bin/rm -f ${q(tmpCap)}`);
+    S.run.before = await preview(dir+'/vue-archicad.png', dir+'/vue-archicad_apercu.jpg');
+    [S.run.w, S.run.h] = await dims(S.run.before);
+    showImages(S.run.before, null, S.run.w, S.run.h);
+    setStep('Capture','done');
+
+    setStep('Prompt','run');
+    const up = [upload(dir+'/vue-archicad.png','image/png')];
+    for(const [i,r] of S.refs.entries()){
+      const ext = r.file.type==='image/png'?'png':r.file.type==='image/webp'?'webp':'jpg';
+      const p = `${dir}/reference-${i+1}.${ext}`;
+      await S.desktop.fs.writeFile(p, new Uint8Array(await r.file.arrayBuffer()));
+      up.push(upload(p, r.file.type));
+    }
+    const [pr, ...assets] = await Promise.all([writePrompt().catch(e=>({prompt:'', err:e})), ...up]);
+    S.run.capAsset = assets[0]; S.run.refAssets = assets.slice(1);
+    if(pr.err || !pr.prompt){ Object.assign(pr, await writePrompt(false)); msg('Prompt écrit sans analyse de l\'image (l\'assistant n\'a pas répondu).'); }
+    $('#prompt').value = pr.prompt; $('#lecture').textContent = pr.lecture||''; S.run.lecture = pr.lecture||'';
+    setStep('Prompt','done');
+
+    setStep('Validation','run');
+    await showQuote();
+  }catch(e){
+    for(const s of STEPS) if(S.stepState?.[s]==='run') setStep(s,'err');
+    msg(e.message, true); lock(false);
+  }
+});
+
+async function showQuote(){
+  const cost = await quote();
+  const p = S.run.input;
+  $('#cost').innerHTML = `${esc(cost)}<small>crédits</small>`;
+  $('#validMeta').textContent = `${S.run.model.name} · ${Object.entries(p).filter(([k])=>!['prompt','images'].includes(k)).map(([k,v])=>`${PLAB[k]||k} ${OLAB[v]||v}`).join(' · ')} · ${p.images.length} image(s)`;
+  $('#valid').classList.add('on');
+  stage.classList.remove('loading');
+  $('#ok').focus();
+}
+$('#requote').addEventListener('click', async () => {
+  $('#requote').disabled=true;
+  try{ await showQuote(); msg('Devis mis à jour.'); }catch(e){ msg(e.message,true); }
+  $('#requote').disabled=false;
+});
+$('#cancel').addEventListener('click', () => { $('#valid').classList.remove('on'); setStep('Validation','err'); msg('Rendu annulé, aucun crédit dépensé. La capture reste dans le dossier.'); lock(false); });
+
+function findKey(o, re){ if(!o||typeof o!=='object') return; for(const [k,v] of Object.entries(o)){ if(re.test(k) && (typeof v==='string'||typeof v==='number')) return String(v); const r=findKey(v,re); if(r) return r; } }
+function urlsIn(o, skip){ const s=JSON.stringify(o)||''; const all=[...s.matchAll(/https:\/\/[^"\\\s]+/g)].map(m=>m[0]); const sk=new Set(skip.map(u=>u.split('?')[0])); return all.filter(u=>!sk.has(u.split('?')[0]) && /\.(png|jpe?g|webp)(\?|$)|media\.weavy\.ai|blobs\.figma\.com/i.test(u)); }
+
+$('#ok').addEventListener('click', async () => {
+  $('#ok').disabled=true; $('#valid').classList.remove('on'); stage.classList.add('loading');
+  setStep('Validation','done'); setStep('Rendu','run');
+  const t0 = Date.now();
+  try{
+    S.run.input.prompt = $('#prompt').value.trim();
+    const r = await weave('weave_run_model', {id:S.run.model.id, input:S.run.input, acknowledgedCost:S.run.cost});
+    const pid = (r.predictionIds&&r.predictionIds[0]) || r.predictionId || findKey(r,/prediction/i) || r.id;
+    if(!pid) throw new Error(r.guidance || 'Figma Weave n\'a pas lancé le rendu.');
+    const skip = [S.run.capAsset.url, ...S.run.refAssets.map(a=>a.url)];
+    let url;
+    while(Date.now()-t0 < 6*60000){
+      await sleep(4000);
+      msg(`Rendu en cours sur Figma Weave, ${Math.round((Date.now()-t0)/1000)} s…`);
+      const o = await weave('weave_get_model_run_output', {predictionIds:[pid]});
+      const st = (findKey(o,/^status$/i)||'').toLowerCase();
+      if(/fail|error|cancel/.test(st)) throw new Error('Le rendu a échoué sur Figma Weave ('+st+').');
+      const u = urlsIn(o, skip);
+      if(u.length && !/queue|pending|running|processing|starting/.test(st)){ url=u[0]; break; }
+    }
+    if(!url) throw new Error('Pas de résultat après 6 minutes : regarde dans Figma Weave, le rendu y est peut-être.');
+    const ext = /\.jpe?g(\?|$)/i.test(url)?'jpg':/\.webp(\?|$)/i.test(url)?'webp':'png';
+    const out = `${S.run.dir}/rendu.${ext}`;
+    await sh(`/usr/bin/curl -s -L -m 180 -o ${q(out)} ${q(url)}`);
+    S.run.after = await preview(out, S.run.dir+'/rendu_apercu.jpg');
+    S.run.file = out;
+    showImages(S.run.before, S.run.after, S.run.w, S.run.h);
+    stage.style.setProperty('--x','50%'); $('#swipe').value=50;
+    setStep('Rendu','done'); msg(`Rendu prêt en ${Math.round((Date.now()-t0)/1000)} s, ${S.run.cost} crédits.`);
+    await saveMeta();
+    S.desktop.notification?.show({body:'Rendu Archicad prêt : '+S.run.model.name}).catch(()=>{});
+    if($('#optRev').checked) await review(); else setStep('Analyse','done');
+    loadHistory();
+  }catch(e){ setStep('Rendu','err'); msg(e.message,true); }
+  $('#ok').disabled=false; lock(false);
+});
+
+async function saveMeta(){
+  const m = {date:new Date().toLocaleString('fr-FR'), modele:S.run.model.name, modeleId:S.run.model.id, credits:S.run.cost, indications:$('#ind').value.trim(), lecture:S.run.lecture, prompt:S.run.input.prompt, parametres:Object.fromEntries(Object.entries(S.run.input).filter(([k])=>!['prompt','images'].includes(k))), references:S.refs.length, materiaux:FID[+fidEl.value].nom, retours:S.run.review||null};
+  await S.desktop.fs.writeFile(S.run.dir+'/rendu.json', JSON.stringify(m,null,2), 'utf8');
+}
+
+async function review(){
+  if(!S.sample){ setStep('Analyse','err'); return; }
+  setStep('Analyse','run');
+  try{
+    const nr = Math.min(S.refs.length, 2), f = FID[+fidEl.value];
+    const ask = `Tu es architecte et directeur artistique. Image 1 : vue 3D Archicad (la maquette, référence de géométrie). Image 2 : rendu IA produit par ${S.run.model.name} avec ce prompt : "${S.run.input.prompt}".${nr?` Images 3${nr>1?' et 4':''} : référence(s) donnée(s) par l'architecte, réglage matériaux « ${f.nom} » (${f.fr}).`:''}
+Indications de l'architecte : ${$('#ind').value.trim()||'aucune'}.
+Compare-les. Vérifie d'abord la fidélité : volumes, ouvertures (nombre, position, proportions), niveaux, cadrage, éléments ajoutés ou supprimés. ${nr?'Vérifie ensuite que ce qui devait venir des références (luminaires, mobilier, sols, couleurs) a bien été repris selon le réglage. ':''}Puis la crédibilité : matériaux, lumière, échelle, artefacts.
+Réponds en JSON, en français, sans tiret long : {"note": nombre de 0 à 10 pour la fidélité à la maquette, "synthese": "deux phrases", "ecarts": ["écart précis", ...] (0 à 5), "propositions": [{"titre": "4 à 6 mots", "consigne": "phrase à ajouter aux indications pour le prochain rendu"}] (3 propositions concrètes, la première corrige le plus gros écart)}`;
+    const rimgs = []; for(const x of S.refs.slice(0,nr)) rimgs.push(await toBlob(x.url, 700));
+    const j = await S.sample.json(ask, {images:[await toBlob(S.run.before,1100), await toBlob(S.run.after,1100), ...rimgs]});
+    S.run.review = j;
+    $('#score').innerHTML = `${esc(j.note ?? '?')}<small> / 10 fidélité</small>`;
+    $('#synth').textContent = j.synthese||'';
+    $('#gaps').innerHTML = (j.ecarts||[]).map(x=>`<li>${esc(x)}</li>`).join('') || '<li>Aucun écart notable.</li>';
+    $('#props').innerHTML = (j.propositions||[]).map((p,i)=>`<div class="prop"><div><b>${esc(p.titre)}</b><span>${esc(p.consigne)}</span></div><button type="button" data-i="${i}">Ajouter et relancer</button></div>`).join('')
+      + `<div class="prop mine"><div><b>Ta remarque</b><textarea id="myNote" rows="2" placeholder="Par exemple : la pelouse fait artificielle, plus irrégulière et moins verte."></textarea></div><button type="button" data-i="me">Ajouter et relancer</button></div>`
+      + `<button class="btn red all" type="button" data-i="all">Tout ajouter et relancer</button>`;
+    $('#review').classList.add('on');
+    setStep('Analyse','done');
+    await saveMeta();
+  }catch(e){ setStep('Analyse','err'); msg('Analyse indisponible : '+(e.message||e.code||'erreur'), true); }
+}
+$('#props').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-i]'); if(!b || S.busy) return;
+  const props = S.run?.review?.propositions || [], note = ($('#myNote')?.value||'').trim(), k = b.dataset.i;
+  let add;
+  if(k==='me'){ if(!note){ msg('Écris ta remarque avant de relancer.', true); $('#myNote')?.focus(); return; } add=[note]; }
+  else if(k==='all') add = [...props.map(p=>p.consigne), ...(note?[note]:[])];
+  else add = props[+k] ? [props[+k].consigne] : [];
+  if(!add.length) return;
+  const p = {consigne: add.join(' ')};
+  const ind=$('#ind'); ind.value = (ind.value.trim()+' '+p.consigne).trim(); store.set('ind', ind.value);
+  lock(true); resetSteps(); ['Caméra','Capture'].forEach(s=>setStep(s,'done')); setStep('Prompt','run'); $('#review').classList.remove('on');
+  try{
+    const old = {dir:S.run.dir, before:S.run.before, w:S.run.w, h:S.run.h, capAsset:S.run.capAsset, refAssets:S.run.refAssets, lecture:S.run.lecture};
+    const dir = `${S.base}/${stamp()}`; await S.desktop.fs.mkdir(dir,{recursive:true});
+    await S.desktop.fs.copyFile(old.dir+'/vue-archicad.png', dir+'/vue-archicad.png');
+    try{ await S.desktop.fs.copyFile(old.dir+'/vue-archicad_apercu.jpg', dir+'/vue-archicad_apercu.jpg'); }catch{}
+    S.run = {...old, dir};
+    showImages(S.run.before, null, S.run.w, S.run.h);
+    const pr = await writePrompt().catch(()=>({prompt:$('#prompt').value+' '+p.consigne}));
+    $('#prompt').value = pr.prompt; if(pr.lecture) $('#lecture').textContent=pr.lecture;
+    setStep('Prompt','done'); setStep('Validation','run');
+    await showQuote();
+  }catch(e){ msg(e.message,true); lock(false); }
+});
+
+/* historique */
+async function loadHistory(){
+  if(!S.desktop?.fs) return;
+  try{
+    const ents = (await S.desktop.fs.readdir(S.base)).filter(e=>e.isDirectory).map(e=>e.name).sort().reverse().slice(0,10);
+    const items = [];
+    for(const n of ents){
+      const d = `${S.base}/${n}`;
+      if(!(await S.desktop.fs.exists(d+'/rendu_apercu.jpg'))) continue;
+      let meta={}; try{ meta = JSON.parse(await S.desktop.fs.readFile(d+'/rendu.json','utf8')); }catch{}
+      items.push({n, d, meta, thumb:'data:image/jpeg;base64,'+await S.desktop.fs.readFile(d+'/rendu_apercu.jpg','base64')});
+    }
+    S.hist = items;
+    $('#hist').innerHTML = items.length ? items.map((it,i)=>`<button type="button" data-i="${i}" class="${S.run?.dir===it.d?'cur':''}"><img src="${it.thumb}" alt=""><span>${esc(it.n.replace('_',' '))} · ${esc(it.meta.modele||'')}</span></button>`).join('') : '<span class="hint">Aucun rendu pour l\'instant. Ils seront rangés dans Documents/Archicad IA.</span>';
+  }catch{}
+}
+$('#hist').addEventListener('click', async e => {
+  const b=e.target.closest('button[data-i]'); if(!b||S.busy) return;
+  const it=S.hist[+b.dataset.i];
+  try{
+    const before = await S.desktop.fs.exists(it.d+'/vue-archicad_apercu.jpg') ? 'data:image/jpeg;base64,'+await S.desktop.fs.readFile(it.d+'/vue-archicad_apercu.jpg','base64') : 'data:image/png;base64,'+await S.desktop.fs.readFile(it.d+'/vue-archicad.png','base64');
+    const [w,h]=await dims(before);
+    showImages(before, it.thumb, w, h);
+    $('#prompt').value = it.meta.prompt||'';
+    msg(`${it.meta.date||it.n} · ${it.meta.modele||''} · ${it.meta.credits??'?'} crédits`);
+    const r=it.meta.retours;
+    $('#review').classList.toggle('on', !!r);
+    if(r){ $('#score').innerHTML=`${esc(r.note??'?')}<small> / 10 fidélité</small>`; $('#synth').textContent=r.synthese||''; $('#gaps').innerHTML=(r.ecarts||[]).map(x=>`<li>${esc(x)}</li>`).join(''); $('#props').innerHTML=(r.propositions||[]).map(p=>`<div class="prop"><div><b>${esc(p.titre)}</b><span>${esc(p.consigne)}</span></div></div>`).join(''); }
+  }catch(err){ msg('Rendu illisible : '+err.message,true); }
+});
+function showBase(){ const l=$('#baseLbl'); if(!l||!S.base) return; l.textContent = S.home && S.base.startsWith(S.home) ? '~'+S.base.slice(S.home.length) : S.base; }
+$('#pickDir').addEventListener('click', async () => {
+  if(!S.desktop?.childProcess){ msg('Le choix du dossier se fait depuis l\'app installée.'); return; }
+  if(!S.ready){ msg('Autorise d\'abord l\'accès au Mac (bouton en haut à gauche).', true); return; }
+  if(S.busy){ msg('Attends la fin du rendu en cours pour changer de dossier.'); return; }
+  try{
+    const out = (await sh(`/usr/bin/osascript -e 'POSIX path of (choose folder with prompt "Dossier de destination des rendus Archicad IA")'`, {timeout:600000})).trim().replace(/\/$/,'');
+    if(!out) return;
+    await S.desktop.fs.mkdir(out,{recursive:true});
+    S.base = out; store.set('base', out); showBase(); loadHistory(); msg('Les prochains rendus iront dans '+$('#baseLbl').textContent+'.');
+  }catch(e){ if(!/-128|annul|cancel/i.test(e.message||'')) msg('Dossier non changé : '+e.message, true); }
+});
+$('#openDir').addEventListener('click', () => { if(S.desktop?.shell) S.desktop.shell.openPath(S.run?.dir||S.base).catch(e=>msg(e.message,true)); else msg('Le dossier s\'ouvre depuis l\'app installée.'); });
+
+/* icône de l'app */
+function drawIcon(){
+  const c=document.createElement('canvas'); c.width=c.height=256; const g=c.getContext('2d');
+  g.fillStyle='#f3f0e8'; g.fillRect(0,0,256,256);
+  g.save(); g.beginPath(); g.rect(128,0,128,256); g.clip(); g.fillStyle='#141414'; g.fillRect(0,0,256,256);
+  g.fillStyle='#c9a47a'; g.beginPath(); g.moveTo(48,200); g.lineTo(48,120); g.lineTo(128,64); g.lineTo(208,120); g.lineTo(208,200); g.fill(); g.restore();
+  g.save(); g.beginPath(); g.rect(0,0,128,256); g.clip(); g.strokeStyle='#141414'; g.lineWidth=8; g.beginPath(); g.moveTo(48,200); g.lineTo(48,120); g.lineTo(128,64); g.lineTo(208,120); g.lineTo(208,200); g.closePath(); g.stroke(); g.restore();
+  g.fillStyle='#e8492f'; g.fillRect(116,0,24,256);
+  return c.toDataURL('image/png');
+}
+
+/* démarrage */
+(async () => {
+  const use = n => window.claude?.use ? window.claude.use(n).catch(()=>null) : Promise.resolve(null);
+  const d = await use('desktop');
+  S.desktop = d;
+  if(!d?.fs){
+    $('#install').classList.add('on');
+    const st = await d?.install?.state().catch(()=>'unavailable');
+    const b = $('#installBtn');
+    if(st==='available' || (st==='installed' && d.install.open)){
+      b.hidden=false; b.textContent = st==='installed' ? 'Ouvrir l\'app' : 'Installer l\'app';
+      b.onclick = () => d.install[st==='installed'?'open':'request']().catch(()=>{});
+    }
+    $('#launchHint').textContent = 'Le pilotage d\'Archicad se fait depuis l\'app installée sur ton Mac.';
+    $('#acTxt').textContent = 'Archicad : joignable depuis l\'app installée';
+  } else {
+    d.app.dock.setIcon(drawIcon()).catch(()=>{});
+    d.window.setOptions({titleBarStyle:'hiddenInset', width:1320, height:860, minWidth:900, minHeight:620}).catch(()=>{});
+    const st = await d.permissions.state('full-access').catch(()=>'unavailable');
+    if(st==='granted') await initMac();
+    else { $('#acTxt').textContent = 'Autorise l\'accès au Mac pour joindre Archicad'; $('#acRefresh').textContent='Autoriser'; }
+  }
+  S.mcp = await use('mcp');
+  if(S.mcp) refreshContract();
+  const sp = await use('sample');
+  if(sp){ try{ const l = await sp.limits(); S.sample = l?.images ? sp : null; }catch{ S.sample=null; } }
+  if(!S.sample) $('#optRev').closest('label').title = 'Analyse indisponible dans cette fenêtre';
+})();
+}
+</script>
+</body>
+</html>
