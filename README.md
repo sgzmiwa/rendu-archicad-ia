@@ -42,13 +42,13 @@ Guide illustré : [guides/guide-claude.pdf](guides/guide-claude.pdf)
 
 Il te faut l'**application ChatGPT de bureau** installée sur le même ordinateur qu'Archicad et connectée à ton compte. Pas de clé API : chacun utilise son propre abonnement et son quota d'images.
 
-**1.** Dans Archicad : menu **Tapir > Tapir Palette**, puis **Script Manager > Add scripts > A GitHub repository**, et colle :
+**1.** Dans Archicad : menu **Tapir > Script Manager**, puis **Add scripts > A GitHub repository**, colle le lien et clique sur **OK** :
 
 ```text
 https://github.com/sgzmiwa/rendu-archicad-ia/tree/main/chatgpt/atelier-archicad
 ```
 
-**2.** Sélectionne **RenduIA** dans la palette et clique sur **Run**. Si Tapir propose d'installer uv, accepte. L'atelier s'ouvre dans ton navigateur.
+**2.** **Rendu IA** apparaît dans tes scripts : sélectionne-le et clique sur **Run**. Si Tapir propose d'installer uv, accepte. L'atelier s'ouvre dans ton navigateur.
 
 **3.** Cale ta vue dans la fenêtre 3D, puis **Capturer et générer** : l'IA lit la vue et les infos du projet (lieu, pièce, soleil), écrit le prompt, fait le rendu puis le vérifie.
 
