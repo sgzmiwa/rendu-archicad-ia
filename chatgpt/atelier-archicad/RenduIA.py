@@ -2,12 +2,14 @@
 # requires-python = ">=3.10"
 # dependencies = []
 # ///
+
 # /// tapir
 # category = "import-export"
 # archicad-versions = [25, 26, 27, 28, 29, 30]
 # min-tapir-version = "1.7.3"
 # changes = "model"
 # ///
+
 """Rendu IA
 
 Ouvre l'Atelier Archicad dans ton navigateur : capture de la vue 3D, références, prompt et rendu
