@@ -248,15 +248,17 @@ def verifier(folder):
         "- artefacts: door swing arcs, arrows, CAD lines, text or watermarks left in the render;\n"
         + ("- references: is each reference visibly reused where it should be?\n" if refs else "")
         + "Answer in French, JSON only, no code block: "
-        '{"geometrie":"conforme" or "écart","references":"bien reprises" or "partielles" or "absentes" or "sans objet",'
-        '"remarques":["at most 3 short concrete remarks, the most useful first"]}')
+        '{"geometrie":"conforme" or "écart",'
+        + ('"references":"bien reprises" or "partielles" or "absentes",' if refs else '')
+        + '"remarques":["at most 3 short concrete remarks, the most useful first"]}')
     text = _codex_text([folder / "vue-archicad.png", folder / "rendu.png", *refs], instruction, timeout=120)
     match = re.search(r"\{.*\}", text, re.S)
     data = json.loads(match.group(0)) if match else {}
     if not isinstance(data, dict) or "geometrie" not in data:
         raise ac.Problem("Vérification illisible.")
     remarks = [str(r)[:200] for r in (data.get("remarques") or []) if str(r).strip()][:3]
-    result = {"geometrie": str(data.get("geometrie"))[:20], "references": str(data.get("references", ""))[:30],
+    result = {"geometrie": str(data.get("geometrie"))[:20],
+              "references": str(data.get("references", ""))[:30] if refs else "sans objet",
               "remarques": remarks}
     ac.atomic(folder / "verification.json", json.dumps(result, ensure_ascii=False, indent=1).encode())
     return result
