@@ -18,7 +18,7 @@ import connecteur as c
 ROOT=Path(__file__).resolve().parents[1]
 NAME="atelier-archicad"
 WEB=("index.html","atelier.js","atelier.css")
-FILES=("SKILL.md","Premiers-pas-Atelier-Archicad.pdf","agents/openai.yaml","scripts/demarrer.py","scripts/atelier.py","scripts/connecteur.py",
+FILES=("SKILL.md","Premiers-pas-Atelier-Archicad.pdf","agents/openai.yaml","scripts/demarrer.py","scripts/atelier.py","scripts/connecteur.py","scripts/assistant.py",
        *("assets/interface/"+s for s in WEB))
 
 def target():

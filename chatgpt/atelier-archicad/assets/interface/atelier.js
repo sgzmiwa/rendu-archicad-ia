@@ -583,6 +583,7 @@ function metrics(job){
  if(job.importMs!=null)parts.push('Import '+seconds(job.importMs));
  if(job.captureMs!=null)parts.push('Capture '+seconds(job.captureMs));
  if(job.cameraMs!=null)parts.push('Caméra '+seconds(job.cameraMs));
+ if(job.promptMs!=null)parts.push('Prompt IA '+seconds(job.promptMs));
  if(job.preparationMs!=null){
   parts.push((job.engine==='luna'?'Préparation Luna ':'Préparation Codex ')+seconds(job.preparationMs));
   if(job.imageMs!=null)parts.push('Image '+seconds(job.imageMs));
