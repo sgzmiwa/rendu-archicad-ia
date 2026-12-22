@@ -550,17 +550,86 @@ function showFid(){ const f=FID[+fidEl.value]; $('#fidVal').textContent=f.nom; $
 fidEl.value = store.get('fid', 2); showFid();
 fidEl.addEventListener('input', () => { store.set('fid', +fidEl.value); showFid(); });
 
+/* Faits du projet lus par Tapir, sans rien modifier : lieu, infos projet (jamais le client ni les contacts),
+   programme (zones), pièce et niveau de la caméra, orientation et soleil. Chaque lecture peut manquer. */
+const MOIS_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const POINTS_EN=['north','north-east','east','south-east','south','south-west','west','north-west'];
+async function acTry(cmd, p, port){ try{ return await acCall(cmd, p||{}, true, port); }catch{ return null; } }
+function inside(x,y,poly){ let hit=false; for(let i=0,j=poly.length-1;i<poly.length;j=i++){ const a=poly[i],b=poly[j]; if((a.y>y)!==(b.y>y) && x<(b.x-a.x)*(y-a.y)/((b.y-a.y)||1e-12)+a.x) hit=!hit; } return hit; }
+async function readContext(){
+  const ctx={}, port=S.port;
+  const fields=(await acTry('GetProjectInfoFields',{},port))?.fields||[], projet={};
+  for(const f of fields){
+    const key=String(f.projectInfoId||'').toUpperCase().replace(/^AUTOTEXT-/,''), v=String(f.projectInfoValue||'').trim();
+    if(v && /^(PROJECTNAME|PROJECTDESCRIPTION|KEYWORD|NOTES|SITE|BUILDING)/.test(key) && !/(NUMBER|CODE|STATUS|ID)/.test(key) && Object.keys(projet).length<12)
+      projet[String(f.projectInfoName||key).slice(0,60)]=v.slice(0,300);
+  }
+  if(Object.keys(projet).length) ctx.projet=projet;
+  const geo=(await acTry('GetGeoLocation',{},port))?.projectLocation||{};
+  // Archicad place un nouveau projet à Budapest : ce lieu par défaut n'est pas transmis.
+  if(typeof geo.latitude==='number' && typeof geo.longitude==='number' && !(Math.abs(geo.latitude-47.5)<.3 && Math.abs(geo.longitude-19.05)<.3)){ ctx.latitude=+geo.latitude.toFixed(3); ctx.longitude=+geo.longitude.toFixed(3); }
+  const north = typeof geo.north==='number' ? geo.north*180/Math.PI : null;
+  const sun=await acTry('GetSunSettings',{},port);
+  if(sun?.dateTime?.month && sun.sunPosition) ctx.soleil={mois:sun.dateTime.month, jour:sun.dateTime.day, heure:sun.dateTime.hour, minute:sun.dateTime.minute||0, altitude:Math.round(sun.sunPosition.altitude||0), azimut:sun.sunPosition.azimuth};
+  const pj=await acTry('Get3DProjectionSettings',{},port);
+  const els=((await acTry('GetElementsByType',{elementType:'Zone'},port))?.elements||[]).slice(0,600);
+  const zones=[];
+  if(els.length) for(const it of ((await acTry('GetDetailsOfElements',{elements:els},port))?.detailsOfElements||[])){
+    const d=it?.details||{}, name=String(d.name||'').trim();
+    if(name) zones.push({name:name.slice(0,60), floor:it.floorIndex, outline:d.polygonOutline||[]});
+  }
+  if(zones.length) ctx.programme=[...new Set(zones.map(z=>z.name))].sort().slice(0,40);
+  const p=pj?.isPersp ? pj.perspective : null;
+  if(p){
+    const c=p.cameraPosition||{}, t=p.targetPosition||{}, dx=(t.x||0)-(c.x||0), dy=(t.y||0)-(c.y||0), vue={};
+    if(dx||dy){
+      const look=Math.atan2(dy,dx)*180/Math.PI;
+      if(north!==null) vue.direction=POINTS_EN[Math.round((((north-look)%360)+360)%360/45)%8];
+      if(typeof ctx.soleil?.azimut==='number') vue.soleil_relatif=Math.round(((((ctx.soleil.azimut-look)%360)+540)%360)-180);
+    }
+    const stories=(await acTry('GetStories',{},port))?.stories||[];
+    const below=stories.filter(s=>typeof s.level==='number' && s.level<=(c.z??0)+.01).sort((a,b)=>b.level-a.level);
+    if(below.length){
+      vue.niveau=String(below[0].name||'').slice(0,60);
+      if(zones.length){ const z=zones.find(z=>z.floor===below[0].index && z.outline.length>=3 && inside(c.x||0,c.y||0,z.outline)); vue.piece=z?z.name:''; }
+    }
+    ctx.vue=vue;
+  }
+  return ctx;
+}
+function contextText(ctx){
+  if(!ctx) return '';
+  const L=[], v=ctx.vue||{};
+  if(ctx.projet) L.push('Project: '+Object.entries(ctx.projet).map(([k,x])=>k+': '+x).join('; '));
+  if('latitude' in ctx) L.push(`Location: latitude ${Math.abs(ctx.latitude)}° ${ctx.latitude>=0?'N':'S'}, longitude ${ctx.longitude}° (use a matching climate, vegetation and daylight).`);
+  if(ctx.programme?.length) L.push('Building program (Archicad zones): '+ctx.programme.join(', ')+'.');
+  const w=[];
+  if(v.piece) w.push(`interior of the room "${v.piece}"`); else if(v.piece==='') w.push('camera outside every zone (exterior view, or an unzoned space)');
+  if(v.niveau) w.push(`story "${v.niveau}"`);
+  if(v.direction) w.push('looking '+v.direction);
+  if(w.length) L.push('This view: '+w.join(', ')+'.');
+  const s=ctx.soleil;
+  if(s){
+    let light = s.altitude<=0 ? 'the sun is below the horizon: dusk or night light' : `sun ${s.altitude}° above the horizon`;
+    const r=v.soleil_relatif;
+    if(s.altitude>0 && typeof r==='number') light += ', sunlight coming '+(Math.abs(r)<=35?'in front of the camera (backlight)':Math.abs(r)>=145?'behind the camera (front light)':r>0?'from the left':'from the right');
+    L.push(`Archicad sun setting: ${s.jour||''} ${MOIS_EN[s.mois-1]}, ${String(s.heure||0).padStart(2,'0')}:${String(s.minute||0).padStart(2,'0')}, ${light}.`);
+  }
+  return L.length ? "Project facts read from Archicad (use them for realism; the architect's notes win if they disagree; never write any of this as text in the image):\n- "+L.join('\n- ') : '';
+}
+
 async function writePrompt(useAI=true){
   const ind = $('#ind').value.trim();
   const nref = Math.min(S.refs.length, 6), f = FID[+fidEl.value];
   const refLine = nref ? ` Images 2 to ${nref+1} are reference images. ${f.en}` : '';
   const base = `Photorealistic architectural photograph of exactly the space shown in image 1 (an Archicad 3D view, interior or exterior). Keep the camera, framing, geometry, openings, proportions and levels strictly identical; do not add or remove any building element. Turn the flat 3D surfaces into realistic materials with natural light, soft shadows and a high-end architecture magazine look.${refLine}`;
-  if(!S.sample || !useAI) return {prompt: base + (ind ? ' User directions (French): '+ind : ''), lecture:''};
+  const facts = contextText(S.run?.ctx);
+  if(!S.sample || !useAI) return {prompt: base + (facts ? '\n\n'+facts : '') + (ind ? ' User directions (French): '+ind : ''), lecture:''};
   const imgs = [await toBlob(S.run.before)];
   for(const r of S.refs.slice(0,nref)) imgs.push(await toBlob(r.url, 900));
   const ask = `Tu prépares un prompt de rendu photoréaliste pour ${cur().name}, à partir d'une vue 3D Archicad (image 1, intérieur ou extérieur)${nref?` et de ${nref} image(s) de référence (images 2 à ${nref+1})`:''}.
 Indications de l'architecte (en français, elles priment sur tout le reste sauf la géométrie) : ${ind || 'aucune'}.
-Règle fixe : la géométrie, le cadrage, les ouvertures, les proportions et les niveaux restent strictement identiques à l'image 1 ; aucun élément de bâtiment ajouté ni retiré.
+${facts ? `Faits du projet lus dans Archicad par Tapir (lieu, programme, pièce, orientation, soleil) : sers-t'en pour la lumière, l'ambiance, le climat et la végétation, sans contredire les indications ni écrire de texte dans l'image :\n${facts}\n` : ''}Règle fixe : la géométrie, le cadrage, les ouvertures, les proportions et les niveaux restent strictement identiques à l'image 1 ; aucun élément de bâtiment ajouté ni retiré.
 ${nref ? `Usage des références, réglé par l'architecte sur « ${f.nom} » : ${f.fr}
 Regarde chaque référence en détail et nomme précisément ce qui doit être repris selon ce réglage : couleur et forme des luminaires (par exemple « suspensions bleues »), modèle des chaises et du mobilier, type de sol (par exemple « parquet chêne à bâtons rompus »), couleurs, textiles. Écris ces éléments explicitement dans le prompt, en disant à quel endroit de la vue ils s'appliquent.` : 'Pas de référence : décris des matériaux crédibles cohérents avec la vue.'}
 Le modèle recevra l'image 1 puis les références dans le même ordre.
@@ -608,6 +677,8 @@ $('#launch').addEventListener('click', async () => {
     setStep('Capture','done');
 
     setStep('Prompt','run');
+    S.run.ctx = await readContext().catch(()=>null);
+    if(S.run.ctx && Object.keys(S.run.ctx).length) await S.desktop.fs.writeFile(dir+'/contexte.json', JSON.stringify(S.run.ctx,null,2), 'utf8').catch(()=>{});
     const up = [upload(dir+'/vue-archicad.png','image/png')];
     for(const [i,r] of S.refs.entries()){
       const ext = r.file.type==='image/png'?'png':r.file.type==='image/webp'?'webp':'jpg';
@@ -686,7 +757,7 @@ $('#ok').addEventListener('click', async () => {
 });
 
 async function saveMeta(){
-  const m = {date:new Date().toLocaleString('fr-FR'), modele:S.run.model.name, modeleId:S.run.model.id, credits:S.run.cost, indications:$('#ind').value.trim(), lecture:S.run.lecture, prompt:S.run.input.prompt, parametres:Object.fromEntries(Object.entries(S.run.input).filter(([k])=>!['prompt','images'].includes(k))), references:S.refs.length, materiaux:FID[+fidEl.value].nom, retours:S.run.review||null};
+  const m = {date:new Date().toLocaleString('fr-FR'), modele:S.run.model.name, modeleId:S.run.model.id, credits:S.run.cost, indications:$('#ind').value.trim(), lecture:S.run.lecture, contexte:S.run.ctx||null, prompt:S.run.input.prompt, parametres:Object.fromEntries(Object.entries(S.run.input).filter(([k])=>!['prompt','images'].includes(k))), references:S.refs.length, materiaux:FID[+fidEl.value].nom, retours:S.run.review||null};
   await S.desktop.fs.writeFile(S.run.dir+'/rendu.json', JSON.stringify(m,null,2), 'utf8');
 }
 
