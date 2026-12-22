@@ -377,7 +377,7 @@ GUIDANCE = [
 ]
 
 
-def compose(level, count, notes):
+def compose(level, count, notes, context=""):
     if type(level) is not int or not 0 <= level < len(GUIDANCE):
         raise Problem("Choisis un réglage pour les matériaux.")
     if count:
@@ -393,6 +393,8 @@ def compose(level, count, notes):
             "Keep every material, color, piece of furniture and light fixture faithful to image 1. Vary only the light."
         ][level] + " No reference images are attached. Retain the source appearance for unspecified details."
     parts = [START, rule]
+    if context:
+        parts.append(context)
     if notes:
         parts.append("Architect’s notes (follow their meaning in the original language)\n" + notes)
     parts.append("Preserve the exact aspect ratio and crop. Use realistic textures, reflections and natural shadows. "
@@ -411,7 +413,7 @@ def capture(data, report=lambda **kw:None):
     refs, notes = data.get("refs", []), data.get("notes", "")
     if not isinstance(refs, list) or len(refs) > 6 or not isinstance(notes, str) or len(notes) > 12000:
         raise Problem("Limite la sélection à six images et les indications à 12 000 caractères.")
-    prompt = compose(data.get("level", 2), len(refs), notes.strip())
+    notes = notes.strip()
     check_project(port, key)
     save_cam = data.get("camera") is True
     projection, message = None, ""
@@ -420,13 +422,24 @@ def capture(data, report=lambda **kw:None):
         for i, raw in enumerate(refs, 1):
             suffix, img = read_ref(raw)
             (staging / f"reference-{i}.{suffix}").write_bytes(img)
-        (staging / "prompt.txt").write_text(prompt, encoding="utf-8")
         if save_cam:
             try:
                 projection = tapir(port, "Get3DProjectionSettings")
             except Problem as exc:
                 message = "Caméra non enregistrée. " + str(exc)
         warning = export_view(port, staging)
+        context = ""
+        if data.get("context", True) is not False:
+            import assistant
+            try:
+                facts = assistant.lire_contexte(port)
+                if facts:
+                    atomic(staging / "contexte.json", json.dumps(facts, ensure_ascii=False, indent=1).encode())
+                    context = assistant.texte_contexte(facts)
+            except Exception:
+                pass  # Le contexte est un plus : la capture continue sans lui.
+        prompt = compose(data.get("level", 2), len(refs), notes, context)
+        (staging / "prompt.txt").write_text(prompt, encoding="utf-8")
         check_project(port, key)
         dest=dated_folder(root)
         staging.rename(dest)
@@ -442,7 +455,25 @@ def capture(data, report=lambda **kw:None):
             message = "Caméra non confirmée. " + (str(exc) if isinstance(exc, Problem) else "Vérifie le jeu « Rendus IA » dans Archicad.")
     if save_cam:
         report(cameraMs=round((time.monotonic()-captured)*1000))
-    return {"item":entry(dest), "message":" ".join(s for s in [message, warning] if s)}
+    note = assist(dest, prompt, context, notes, data, report)
+    return {"item":entry(dest), "message":" ".join(s for s in [message, warning, note] if s)}
+
+
+def assist(folder, prompt, context, notes, data, report):
+    """Codex regarde la vue et réécrit le prompt. En cas d’échec, le prompt type reste en place."""
+    if data.get("assist", True) is False:
+        return ""
+    import assistant
+    report(phase="Rédaction du prompt par l’IA")
+    started = time.monotonic()
+    try:
+        text = assistant.rediger(folder, prompt, context, notes)
+    except Exception:
+        return "Prompt type utilisé : la rédaction par l’IA n’a pas abouti."
+    atomic(folder / "prompt-type.txt", prompt.encode())
+    atomic(folder / "prompt.txt", text.encode())
+    report(item=entry(folder), promptMs=round((time.monotonic()-started)*1000))
+    return ""
 
 def import_view(data, report=lambda **kw:None):
     """La vue et les références sont fournies par le sélecteur. Aucun accès à Archicad."""
@@ -457,7 +488,8 @@ def import_view(data, report=lambda **kw:None):
     notes=data.get("notes","")
     if not isinstance(notes,str) or len(notes)>12000:
         raise Problem("Raccourcis les indications.")
-    prompt=compose(data.get("level",2),len(files)-1,notes.strip())
+    notes=notes.strip()
+    prompt=compose(data.get("level",2),len(files)-1,notes)
     root=root_checked(data.get("root"))
     if root==DEFAULT:
         root.mkdir(parents=True,exist_ok=True)
@@ -473,7 +505,8 @@ def import_view(data, report=lambda **kw:None):
         dest=dated_folder(root)
         path.rename(dest)
     report(item=entry(dest),phase="Vue importée",importMs=round((time.monotonic()-start)*1000))
-    return {"item":entry(dest),"message":""}
+    note=assist(dest,prompt,"",notes,data,report)
+    return {"item":entry(dest),"message":note}
 
 def dated_folder(root):
     base=datetime.now().strftime("%Y-%m-%d_%H%M%S")

@@ -141,12 +141,24 @@ def worker(job,action,data):
                 ac.atomic(saved/"durees.json",json.dumps(dict(stats,version=item["version"])).encode())
             except OSError:
                 pass  # Le rendu est déjà enregistré.
-            report(phase="Rendu prêt",item=item,done=True,**stats)
+            delivered.append(saved)
+            report(phase="Rendu prêt",item=item,**stats)
         if not identity():
             raise ac.Problem("Connecte Codex avec ChatGPT sur cet ordinateur, puis clique sur « Vérifier ».")
+        delivered=[]
         ac.render_with_codex(path,prompt,info["refs"],deliver,report,luna=job["engine"]=="luna")
-        if not job["done"]:
+        if not delivered:
             raise ac.Problem("Aucune image reçue. Le dossier de travail a été conservé.")
+        # L’image est enregistrée et affichée. La vérification ne fait qu’ajouter un avis.
+        note=""
+        if data.get("verify",True) is not False:
+            report(phase="Vérification du rendu")
+            try:
+                import assistant
+                note=assistant.resume_verification(assistant.verifier(delivered[-1]))
+            except Exception:
+                note="Vérification automatique indisponible pour ce rendu."
+        report(phase="Rendu prêt",done=True,**({"message":note} if note else {}))
     except Exception as exc:
         report(phase="Interrompu",error=message(exc),done=True)
 

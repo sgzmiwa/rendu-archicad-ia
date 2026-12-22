@@ -4,7 +4,9 @@
 
 ![Vue Archicad et rendu IA](images/couverture.jpg)
 
-Deux versions, selon l'IA que tu utilises. Dans les deux cas, il te faut **Archicad 25 à 30** et **[Tapir](https://archicad-api.com/start/)**, l'add-on gratuit qui laisse l'IA piloter Archicad.
+Deux versions **expérimentales**, selon l'IA que tu utilises. Si tu les testes, dis-moi ce que ça donne : contact@architectes.ai.
+
+ Dans les deux cas, il te faut **Archicad 25 à 30** et **[Tapir](https://archicad-api.com/start/)**, l'add-on gratuit qui laisse l'IA piloter Archicad.
 
 > **Copier une phrase :** survole le cadre gris et clique sur l'icône de copie en haut à droite.
 
@@ -38,28 +40,24 @@ Guide illustré : [guides/guide-claude.pdf](guides/guide-claude.pdf)
 
 ![Vue Archicad et rendu ChatGPT](images/chatgpt-avant-apres.jpg)
 
-Il te faut **ChatGPT de bureau avec Codex** et **Python 3.10 ou plus**. Pas de clé API : chacun utilise son propre compte et son quota d'images.
+Il te faut l'**application ChatGPT de bureau** installée sur le même ordinateur qu'Archicad et connectée à ton compte. Pas de clé API : chacun utilise son propre abonnement et son quota d'images.
 
-**1.** Dans ChatGPT : **Codex > Local > Ouvrir un dossier** (un dossier vide, par exemple « Atelier Archicad » dans tes Documents).
+**1.** Dans Archicad : menu **Tapir > Tapir Palette**, puis **Script Manager > Add scripts > A GitHub repository**, et colle :
 
-**2.** Colle :
+```text
+https://github.com/sgzmiwa/rendu-archicad-ia/tree/main/chatgpt/atelier-archicad
+```
+
+**2.** Sélectionne **RenduIA** dans la palette et clique sur **Run**. Si Tapir propose d'installer uv, accepte. L'atelier s'ouvre dans ton navigateur.
+
+**3.** Cale ta vue dans la fenêtre 3D, puis **Capturer et générer** : l'IA lit la vue et les infos du projet (lieu, pièce, soleil), écrit le prompt, fait le rendu puis le vérifie.
+
+**Sans le lien GitHub :** bouton vert **Code > Download ZIP** en haut de cette page, décompresse, puis **Add scripts > A folder of scripts** et choisis le dossier `chatgpt/atelier-archicad`.
+
+**Ancienne méthode, par Codex :** dans ChatGPT, **Codex > Local > Ouvrir un dossier**, puis colle :
 
 ```text
 Récupère https://github.com/sgzmiwa/rendu-archicad-ia, ouvre le dossier chatgpt/atelier-archicad, lis SKILL.md, installe Atelier Archicad et ouvre le panneau dans ChatGPT.
-```
-
-**3.** Les fois suivantes, il suffit de :
-
-```text
-Ouvre Atelier Archicad.
-```
-
-Si Codex dit qu'Archicad est fermé alors qu'il est ouvert, accepte l'autorisation qu'il te demande, ou donne-lui l'**accès complet** dans le sélecteur de permissions, sous la zone de saisie.
-
-**Sans GitHub :** bouton vert **Code > Download ZIP** en haut de cette page, décompresse, ouvre le dossier `chatgpt/atelier-archicad` dans Codex, puis colle :
-
-```text
-Lis SKILL.md, installe Atelier Archicad et ouvre le panneau dans ChatGPT.
 ```
 
 Guide illustré : [guides/guide-chatgpt.pdf](guides/guide-chatgpt.pdf)
